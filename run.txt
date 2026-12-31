@@ -246,3 +246,11 @@ a(52) = 190  witness: 1 3 2 5 3 3 6 2 4 2 7 2 4 2 7 2 4 2 6 2 5 3 3 8 2 8 3 3 5 
   [n=53, B=190 impossible, nodes=11620816, 12639.14ms, 0.92 Mnodes/s]
   [n=53, B=192 impossible, nodes=68792474, 97210.24ms, 0.71 Mnodes/s]
 a(53) = 194  witness: 1 3 3 2 5 2 6 2 4 2 6 2 4 2 7 2 7 2 4 2 6 2 6 3 3 8 2 8 3 3 5 2 6 2 4 2 7 2 4 2 7 2 6 2 4 3 6 2 5 2 3 3 1  (nodes=223240661, 328384.75ms, threads=4)
+  [precomp r=53: M1>=187 (3657635n), M2>=189 (9146661n)]
+  [precomp up to r=53 done in 19699.30ms]
+  [n=54, B=188 impossible, nodes=28984, 56.87ms, 0.51 Mnodes/s]
+  [n=54, B=190 impossible, nodes=350528, 585.86ms, 0.60 Mnodes/s]
+  [n=54, B=192 impossible, nodes=2287194, 3184.92ms, 0.72 Mnodes/s]
+  [n=54, B=194 impossible, nodes=14624771, 21053.24ms, 0.69 Mnodes/s]
+  [n=54, B=196 impossible, nodes=85938854, 125119.14ms, 0.69 Mnodes/s]
+a(54) = 198  witness: 1 3 3 2 5 2 6 2 4 2 6 2 4 2 7 2 7 2 4 2 6 2 6 3 3 8 2 8 3 3 5 2 6 2 5 3 3 7 2 7 2 4 2 6 2 4 2 6 2 5 2 3 3 1  (nodes=277826639, 478238.29ms, threads=4)
