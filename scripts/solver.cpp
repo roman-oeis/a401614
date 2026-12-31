@@ -1,610 +1,1030 @@
-#include <algorithm>
-#include <atomic>
-#include <chrono>
-#include <cstdint>
-#include <cstdlib>
-#include <cstring>
-#include <iomanip>
 #include <iostream>
-#include <memory>
-#include <thread>
 #include <vector>
-
-#if defined(_MSC_VER)
-#include <intrin.h>
-#endif
+#include <string>
+#include <algorithm>
+#include <chrono>
+#include <cstring>
+#include <cstdint>
+#include <thread>
+#include <mutex>
+#include <condition_variable>
+#include <atomic>
+#include <memory>
+#include <iomanip>
 
 using namespace std;
 
-static constexpr int MAXN = 63;
-static constexpr int MAX_E = 128;
-static constexpr int MAX_HB = 16;
+constexpr int MAXN = 64;
 
-// Precomputed exact minimum height sum of a suffix of length r (y_1..y_{r-1} >= 2, y_r >= hb)
-// containing at most e non-adjacent visible pairs strictly inside the suffix.
-struct SuffixBounds {
-    int min_rem_sum[MAXN + 1][MAX_E + 1][MAX_HB + 1];
+enum class SearchStatus { FOUND, IMPOSSIBLE, ABORTED };
 
-    // Exact minimum sum of t strictly concave integer vertices between endpoints a and b.
-    static int arch_internal_sum(int t, int a, int b) {
-        int mod = t + 1;
-        int R = ((b - a) - (t * (t + 1)) / 2) % mod;
-        if (R < 0) R += mod;
-        int twice = t * (a + b) + (t * (t + 1) * (t + 2)) / 6 + R * (mod - R);
-        return twice >> 1;
+// Exact integer ceil((p * d) / q) for q > 0
+inline int ceil_ge(int p, int d, int q) {
+    int num = p * d;
+    if (num >= 0) return (num + q - 1) / q;
+    return -((-num) / q);
+}
+
+// Fill row[j] = clamp(base + ceil(p * (j - i) / q), 0, cap_hi) for j = j_start .. N-1
+// Uses at most 2 divisions total (zero divisions inside the loop).
+inline void fill_need_bresenham(int16_t* row, int base, int p, int q, int i, int j_start, int N, int cap_hi) {
+    if (j_start >= N) return;
+    if (q == 1) {
+        int val = base + p * (j_start - i);
+        for (int j = j_start; j < N; j++) {
+            row[j] = (int16_t)(val < 0 ? 0 : (val > cap_hi ? cap_hi : val));
+            val += p;
+        }
+        return;
     }
+    int step_q = p / q;
+    int step_r = p % q;
+    if (step_r < 0) { step_r += q; step_q--; }
 
-    SuffixBounds() {
-        static constexpr int INF = 1e9;
-        static int dpA[MAXN + 1][MAX_E + 1];
-        static int dpV[MAXN + 1][MAX_E + 1];
+    int num = p * (j_start - i);
+    int val = (num >= 0) ? (num + q - 1) / q : -((-num) / q);
+    int rem = val * q - num; // 0 <= rem < q
 
-        for (int i = 0; i <= MAXN; i++) {
-            for (int e = 0; e <= MAX_E; e++) {
-                dpA[i][e] = INF;
-                dpV[i][e] = INF;
-            }
-        }
-
-        for (int i = 1; i <= MAXN - 2; i++) {
-            // Entire prefix 1..i is one A-run between 2 and 2.
-            dpA[i][0] = min(dpA[i][0], 2 + arch_internal_sum(i, 2, 2));
-            for (int t = 1; t < i; t++) {
-                int add = arch_internal_sum(t, 2, 2);
-                for (int e = 0; e <= MAX_E; e++) {
-                    if (dpV[i - t][e] < INF) {
-                        dpA[i][e] = min(dpA[i][e], dpV[i - t][e] + add);
-                    }
-                }
-            }
-
-            // Entire prefix 1..i is one V-run of length i.
-            int ec_all = (i * (i + 1)) >> 1;
-            if (ec_all <= MAX_E) {
-                dpV[i][ec_all] = min(dpV[i][ec_all], 2 + 2 * i);
-            }
-            for (int c = 1; c < i; c++) {
-                int ec = (c * (c + 1)) >> 1;
-                if (ec > MAX_E) break;
-                for (int e = 0; e <= MAX_E - ec; e++) {
-                    if (dpA[i - c][e] < INF) {
-                        dpV[i][e + ec] = min(dpV[i][e + ec], dpA[i - c][e] + 2 * c);
-                    }
-                }
-            }
-        }
-
-        for (int r = 0; r <= MAXN; r++) {
-            for (int e = 0; e <= MAX_E; e++) {
-                for (int hb = 0; hb <= MAX_HB; hb++) {
-                    if (r == 0) {
-                        min_rem_sum[r][e][hb] = 0;
-                    } else if (r == 1) {
-                        min_rem_sum[r][e][hb] = hb;
-                    } else if (r == 2) {
-                        min_rem_sum[r][e][hb] = 2 + hb;
-                    } else {
-                        int m = r - 2;
-                        int best = INF;
-                        if (dpV[m][e] < INF) best = min(best, dpV[m][e] + hb);
-                        for (int t = 1; t <= m; t++) {
-                            int prev = (t == m) ? ((e == 0) ? 2 : INF) : dpV[m - t][e];
-                            if (prev < INF) {
-                                best = min(best, prev + arch_internal_sum(t, 2, hb) + hb);
-                            }
-                        }
-                        if (e > 0) best = min(best, min_rem_sum[r][e - 1][hb]);
-                        min_rem_sum[r][e][hb] = best;
-                    }
-                }
-            }
+    for (int j = j_start; j < N; j++) {
+        int nd = base + val;
+        row[j] = (int16_t)(nd < 0 ? 0 : (nd > cap_hi ? cap_hi : nd));
+        val += step_q;
+        rem -= step_r;
+        if (rem < 0) {
+            rem += q;
+            val++;
         }
     }
+}
 
-    inline int query(int r, int e, int hb) const {
-        int h = (hb > MAX_HB) ? MAX_HB : hb;
-        if (e <= MAX_E) return min_rem_sum[r][e][h];
-        return (r >= 2) ? (2 * (r - 1) + h) : h;
-    }
-};
-
-static const SuffixBounds g_bounds;
-
-struct WorkItem {
-    int depth;
-    int s_val;
-    int extra_val;
-    int l_val;
-    int u_val;
-    int act_cnt;
-    int h_prefix[8];
-    int act[MAXN + 1];
-    int d[MAXN + 1];
-    int p[MAXN + 1];
-    int q[MAXN + 1];
-    int sat_u[MAXN + 1];
-};
-
-struct SkylineSolver {
-    int n = 0;
-    int b = 0;
-
-    int h[MAXN + 1];
-    int l[MAXN + 1];
-    int u[MAXN + 1];
-    int s[MAXN + 2];
-    int extra[MAXN + 2];
-    int act_cnt[MAXN + 2];
-    int act[MAXN + 2][MAXN + 1];
-    int d[MAXN + 2][MAXN + 1];
-    int p[MAXN + 2][MAXN + 1];
-    int q[MAXN + 2][MAXN + 1];
-    int sat_u[MAXN + 2][MAXN + 1];
-
-    static inline int floor_div(int num, int den) {
-        return (num >= 0) ? (num / den) : ((num - den + 1) / den);
-    }
-
-    static inline int ceil_div(int num, int den) {
-        return (num >= 0) ? ((num + den - 1) / den) : (num / den);
-    }
-
-    static inline int ctz64(uint64_t x) {
-#if defined(_MSC_VER) && (defined(_M_X64) || defined(_M_ARM64))
-        unsigned long idx;
-        _BitScanForward64(&idx, x);
-        return static_cast<int>(idx);
-#elif defined(__GNUC__) || defined(__clang__)
-        return __builtin_ctzll(x);
-#else
-        int c = 0;
-        while ((x & 1ULL) == 0) { x >>= 1; c++; }
-        return c;
-#endif
-    }
-
-    // Core backtracking loop starting at depth `start_j` and terminating if j < min_j.
-    // If `collect_depth > 0`, states reaching depth `collect_depth` are pushed to `out_items`.
-    bool run(int start_j, int min_j, int collect_depth,
-             vector<WorkItem>* out_items, atomic<bool>* stop_flag) {
-        int j = start_j;
-        uint32_t iters = 0;
-
-        int ns_idx[MAXN + 1];
-        int ns_p[MAXN + 1];
-        int ns_q[MAXN + 1];
-        int U[MAXN + 1];
-        int L[MAXN + 1];
-        int can_see[MAXN + 1];
-
-        while (j >= min_j) {
-            if (stop_flag && ((++iters & 4095u) == 0)) {
-                if (stop_flag->load(memory_order_relaxed)) return false;
+// Tighten UB[j] <= base + floor((p * (j - i) - 1) / q) = base + ceil(p*(j-i)/q) - 1
+// Returns false immediately if any UB[j] < LB[j].
+inline bool tighten_ub_bresenham(int16_t* UB, const int16_t* LB, int base, int p, int q, int i, int m, int N) {
+    if (q == 1) {
+        int val = base + p * (m - i) - 1;
+        for (int j = m; j < N; j++) {
+            if (val < UB[j]) {
+                UB[j] = (int16_t)val;
+                if (UB[j] < LB[j]) return false;
             }
+            val += p;
+        }
+        return true;
+    }
+    int step_q = p / q;
+    int step_r = p % q;
+    if (step_r < 0) { step_r += q; step_q--; }
 
-            int hj = ++h[j];
-            if (hj > u[j]) {
-                j--;
-                continue;
-            }
+    int num = p * (m - i);
+    int val = (num >= 0) ? (num + q - 1) / q : -((-num) / q);
+    int rem = val * q - num;
 
-            int r = n - j;
-            int c = 0;
+    for (int j = m; j < N; j++) {
+        int ub_j = base + val - 1;
+        if (ub_j < UB[j]) {
+            UB[j] = (int16_t)ub_j;
+            if (UB[j] < LB[j]) return false;
+        }
+        val += step_q;
+        rem -= step_r;
+        if (rem < 0) {
+            rem += q;
+            val++;
+        }
+    }
+    return true;
+}
+
+// Independent O(N^3) verifier for both exact (A401614) and relaxed (M1/M2) witnesses
+bool verify_witness(const int* h, int n, int expected_sum, bool exact_mode, int req_left, int req_right) {
+    int sum = 0;
+    for (int i = 0; i < n; i++) {
+        if (h[i] < 0) return false;
+        sum += h[i];
+        int seen = 0;
+        for (int j = 0; j < n; j++) {
+            if (i == j) continue;
+            int lo = min(i, j);
+            int hi = max(i, j);
             bool ok = true;
-
-            int* dj = d[j];
-            int* pj = p[j];
-            int* qj = q[j];
-            int* dn = d[j + 1];
-            int* pn = p[j + 1];
-            int* qn = q[j + 1];
-            int* aj = act[j];
-            int* an = act[j + 1];
-
-            int ac = act_cnt[j];
-            int na = 0;
-            int ns_cnt = 0;
-            int deficit = 0;
-
-            // Update active (unsaturated) buildings strictly before j - 1 (all have qi >= 1).
-            int lim = (j > 1) ? (ac - 1) : 0;
-            for (int idx = 0; idx < lim; idx++) {
-                int i = aj[idx];
-                int di = dj[i];
-                int pi = pj[i];
-                int qi = qj[i];
-
-                int dh = hj - h[i];
-                int dx = j - i;
-
-                if (dh * qi >= dx * pi) {
-                    di++;
-                    c++;
-                    pi = dh;
-                    qi = dx;
-                }
-
-                int need = h[i] - di;
-                if (need > r) {
+            for (int k = lo + 1; k < hi; k++) {
+                int lhs = (h[k] - h[lo]) * (hi - lo);
+                int rhs = (h[hi] - h[lo]) * (k - lo);
+                if (lhs > rhs) {
                     ok = false;
                     break;
                 }
-
-                if (need == 0) {
-                    ns_idx[ns_cnt] = i;
-                    ns_p[ns_cnt] = pi;
-                    ns_q[ns_cnt] = qi;
-                    ns_cnt++;
-                } else {
-                    an[na++] = i;
-                    dn[i] = di;
-                    pn[i] = pi;
-                    qn[i] = qi;
-                    deficit += need;
-                }
             }
-            if (!ok) continue;
+            if (ok) seen++;
+        }
+        int needed = seen + (i == 0 ? req_left : 0) + (i == n - 1 ? req_right : 0);
+        if (exact_mode) {
+            if (needed != h[i]) return false;
+        } else {
+            if (needed > h[i]) return false;
+        }
+    }
+    return sum == expected_sum;
+}
 
-            // Immediate left neighbor i = j - 1 is always active and always visible to j.
-            if (j > 1) {
-                int prev = j - 1;
-                int di = dj[prev] + 1;
-                int need = h[prev] - di;
-                if (need > r) continue;
-                c++;
-                int pi = hj - h[prev];
-                if (need == 0) {
-                    ns_idx[ns_cnt] = prev;
-                    ns_p[ns_cnt] = pi;
-                    ns_q[ns_cnt] = 1;
-                    ns_cnt++;
-                } else {
-                    an[na++] = prev;
-                    dn[prev] = di;
-                    pn[prev] = pi;
-                    qn[prev] = 1;
-                    deficit += need;
-                }
-            }
+struct Task {
+    int m;
+    int cur_sum;
+    int jz_cnt;
+    int16_t seq[MAXN];
+    int16_t rem_vis[MAXN];
+    int16_t max_p[MAXN];
+    int16_t max_q[MAXN];
+    int16_t UB[MAXN];
+    int16_t just_zero[MAXN];
+};
 
-            // Right visibility of j is in [1, min(r, 1 + extra[j])] since j <= n - 1.
-            int min_vis_j = c + 1;
-            int max_right = (1 + extra[j] < r) ? (1 + extra[j]) : r;
-            int max_vis_j = c + max_right;
-            if (hj < min_vis_j || hj > max_vis_j) continue;
+// Global proven lower bounds for relaxed subsegments
+int M1_lb[MAXN + 1] = {0};
+int M2_lb[MAXN + 1] = {0};
+int M_computed_up_to = 0;
 
-            int new_s = s[j] + hj;
-            if (new_s > b) continue;
+struct alignas(64) Worker {
+    int N = 0;
+    int target_B = 0;
+    bool exact_mode = true;
+    int req_left = 0;
+    int req_right = 0;
+    int cap_hi = MAXN;
 
-            int need_j = hj - c;
-            deficit += need_j;
+    int16_t seq[MAXN];
+    int16_t rem_vis[MAXN];
+    int16_t max_p[MAXN];
+    int16_t max_q[MAXN];
 
-            // Exact remaining non-adjacent visible pairs strictly inside [j+1..n].
-            int slack = b - new_s - deficit - 2 * (r - 1);
-            if (slack < 0) continue;
-            int next_extra = slack >> 1;
-            int max_extra = (r > 2) ? (((r - 1) * (r - 2)) >> 1) : 0;
-            if (next_extra > max_extra) continue;
+    // Compact L2-resident per-depth scratch arrays
+    int16_t UB_buf[MAXN][MAXN];
+    int16_t LB_buf[MAXN][MAXN];
+    int16_t saved_rem_buf[MAXN][MAXN];
+    int16_t active_i_buf[MAXN][MAXN];
+    int16_t mod_idx_buf[MAXN][MAXN];
+    int16_t old_p_buf[MAXN][MAXN];
+    int16_t old_q_buf[MAXN][MAXN];
+    int16_t next_jz_buf[MAXN][MAXN];
 
-            // Append j to active list.
-            an[na++] = j;
-            dn[j] = c;
-            pn[j] = 0;
-            qn[j] = 0;
-            act_cnt[j + 1] = na;
+    // Incremental need[i][j] table (1 row = 128 bytes) + flat undo stack
+    int16_t need[MAXN][MAXN];
+    vector<int16_t> need_undo;
+    int16_t saved_need_i_buf[MAXN][MAXN];
 
-            // Copy saturated ceilings and bake newly saturated buildings into sat_u[j+1].
-            int* su_prev = sat_u[j];
-            int* su_next = sat_u[j + 1];
-            int next_j = j + 1;
-            memcpy(su_next + next_j, su_prev + next_j, sizeof(int) * r);
+    long long local_nodes = 0;
+    long long batch_nodes = 0;
+    long long max_nodes = 0; // 0 = unlimited
+    bool local_found = false;
+    int found_seq[MAXN];
 
-            for (int t = 0; t < ns_cnt; t++) {
-                int i = ns_idx[t];
-                int pi = ns_p[t];
-                int qi = ns_q[t];
-                int hi = h[i];
+    atomic<bool>* stop_flag = nullptr;
+    atomic<bool>* abort_flag = nullptr;
+    atomic<long long>* global_nodes = nullptr;
 
-                if (pi == 0) {
-                    int lim_v = hi - 1;
-                    if (lim_v < h[1] || (r > 1 && lim_v < 2)) { ok = false; break; }
-                    for (int k = next_j; k <= n; k++) {
-                        if (lim_v < su_next[k]) su_next[k] = lim_v;
-                    }
-                } else if (qi == 1) {
-                    int lim_v = hi + pi * (next_j - i) - 1;
-                    for (int k = next_j; k <= n; k++, lim_v += pi) {
-                        if (lim_v < su_next[k]) {
-                            su_next[k] = lim_v;
-                            if (lim_v < ((k == n) ? h[1] : 2)) { ok = false; break; }
-                        }
-                    }
-                    if (!ok) break;
-                } else {
-                    int num = pi * (next_j - i) - 1;
-                    for (int k = next_j; k <= n; k++, num += pi) {
-                        if (num < (su_next[k] - hi) * qi) {
-                            int lim_v = hi + floor_div(num, qi);
-                            su_next[k] = lim_v;
-                            if (lim_v < ((k == n) ? h[1] : 2)) { ok = false; break; }
-                        }
-                    }
-                    if (!ok) break;
-                }
-            }
-            if (!ok) continue;
+    bool collect_mode = false;
+    int split_depth = 0;
+    vector<Task>* collected_tasks = nullptr;
 
-            // Fast exact resolution of the final building j + 1 == n (r == 1).
-            if (r == 1) {
-                int hn = b - new_s; // Guaranteed == na when slack == 0 and all need == 1.
-                if (hn != na || hn < h[1] || hn > su_next[n]) continue;
-                for (int idx = 0; idx < na - 1; idx++) {
-                    int i = an[idx];
-                    if ((hn - h[i]) * qn[i] < pn[i] * (n - i)) {
-                        ok = false;
-                        break;
-                    }
-                }
-                if (ok) {
-                    h[n] = hn;
+    Worker() {
+        need_undo.reserve(32768);
+    }
+
+    inline bool check_stop() {
+        local_nodes++;
+        if (collect_mode) return false;
+        if ((++batch_nodes & 4095LL) == 0) {
+            if (global_nodes) {
+                long long g = global_nodes->fetch_add(4096, memory_order_relaxed) + 4096;
+                if (max_nodes > 0 && g >= max_nodes) {
+                    if (abort_flag) abort_flag->store(true, memory_order_relaxed);
                     if (stop_flag) stop_flag->store(true, memory_order_relaxed);
                     return true;
                 }
-                continue;
             }
-
-            // O(1) concave-arch / valley-run suffix height lower bound.
-            int rem_b = b - new_s;
-            if (g_bounds.query(r, next_extra, h[1]) > rem_b) continue;
-
-            // Initialize per-position [L[k], U[k]] over [j+1..n].
-            for (int k = next_j; k <= n; k++) {
-                int cap = na + (k > next_j) + (k < n) + next_extra;
-                int uk = (su_next[k] < cap) ? su_next[k] : cap;
-                int lk = (k == n) ? h[1] : 2;
-                if (lk > uk) { ok = false; break; }
-                U[k] = uk;
-                L[k] = lk;
-                can_see[k] = 0;
-            }
-            if (!ok) continue;
-
-            // Reachability count & mandatory L[k] propagation for active buildings i < j.
-            int all_reach = 1; // Building j itself can reach any k in [j+1..n].
-            for (int idx = 0; idx < na - 1; idx++) {
-                int i = an[idx];
-                int need = h[i] - dn[i];
-                int pi = pn[i];
-                int qi = qn[i];
-                int hi = h[i];
-
-                // If ray stays <= 1 everywhere on [j+1..n], i can reach every k.
-                if (pi <= 0 && (1 - hi) * qi >= pi * (next_j - i)) {
-                    all_reach++;
-                    continue;
-                }
-
-                int rhs = pi * (next_j - i);
-                int cnt = 0;
-                uint64_t mask = 0;
-                for (int k = next_j; k <= n; k++, rhs += pi) {
-                    if ((U[k] - hi) * qi >= rhs) {
-                        cnt++;
-                        mask |= (1ULL << k);
-                        can_see[k]++;
-                    }
-                }
-
-                if (cnt < need) { ok = false; break; }
-
-                if (cnt == need) {
-                    uint64_t m = mask;
-                    while (m) {
-                        int k = ctz64(m);
-                        m &= m - 1;
-                        int num = pi * (k - i);
-                        if (num > (L[k] - hi) * qi) {
-                            int req = hi + ceil_div(num, qi);
-                            if (req > L[k]) {
-                                L[k] = req;
-                                if (req > U[k]) { ok = false; break; }
-                            }
-                        }
-                    }
-                    if (!ok) break;
-                }
-            }
-            if (!ok) continue;
-
-            // Tighten U[k] with exact reachability counts and compute sum bounds.
-            int sum_L = 0;
-            int sum_U = 0;
-            for (int k = next_j; k <= n; k++) {
-                int cap = all_reach + can_see[k] + (k > next_j) + (k < n) + next_extra;
-                if (cap < U[k]) {
-                    U[k] = cap;
-                    if (L[k] > cap) { ok = false; break; }
-                }
-                sum_L += L[k];
-                sum_U += U[k];
-            }
-            if (!ok) continue;
-
-            if (sum_L > rem_b || sum_U < rem_b) continue;
-            if (L[n] > h[1] && g_bounds.query(r, next_extra, L[n]) > rem_b) continue;
-
-            int next_l = L[next_j];
-            int min_from_u = rem_b - (sum_U - U[next_j]);
-            if (min_from_u > next_l) next_l = min_from_u;
-
-            int next_u = U[next_j];
-            int max_from_l = rem_b - (sum_L - L[next_j]);
-            if (max_from_l < next_u) next_u = max_from_l;
-
-            // If j will saturate immediately upon placing j+1, enforce j's future ray now.
-            if (need_j == 1) {
-                for (int k = next_j + 1; k <= n; k++) {
-                    int req = hj + ceil_div(L[k] - hj + 1, k - j);
-                    if (req > next_l) next_l = req;
-                }
-            }
-
-            if (next_l > next_u) continue;
-
-            if (collect_depth > 0 && next_j == collect_depth) {
-                WorkItem item;
-                item.depth = next_j;
-                item.s_val = new_s;
-                item.extra_val = next_extra;
-                item.l_val = next_l;
-                item.u_val = next_u;
-                item.act_cnt = na;
-                for (int i = 1; i <= j; i++) item.h_prefix[i] = h[i];
-                for (int idx = 0; idx < na; idx++) {
-                    int i = an[idx];
-                    item.act[idx] = i;
-                    item.d[i] = dn[i];
-                    item.p[i] = pn[i];
-                    item.q[i] = qn[i];
-                }
-                memcpy(item.sat_u + next_j, su_next + next_j, sizeof(int) * r);
-                out_items->push_back(item);
-                continue;
-            }
-
-            s[next_j] = new_s;
-            extra[next_j] = next_extra;
-            l[next_j] = next_l;
-            u[next_j] = next_u;
-            h[next_j] = next_l - 1;
-            j = next_j;
+            if (stop_flag && stop_flag->load(memory_order_relaxed)) return true;
         }
-
         return false;
     }
 
-    bool init_root(int n_, int b_) {
-        n = n_;
-        b = b_;
-        if (n <= 1) return b == 0;
-        if (n > MAXN || (b & 1)) return false;
-
-        int init_extra = (b >> 1) - (n - 1);
-        if (init_extra < 0) return false;
-
-        s[1] = 0;
-        extra[1] = init_extra;
-        act_cnt[1] = 0;
-        l[1] = 1;
-        u[1] = min(n - 1, init_extra + 1);
-        if (u[1] < 1) return false;
-        h[1] = 0;
-        for (int k = 1; k <= n; k++) sat_u[1][k] = n - 1;
-        return true;
-    }
-
-    bool solve_single(int n_, int b_) {
-        if (n_ <= 1) return b_ == 0;
-        if (!init_root(n_, b_)) return false;
-        return run(1, 1, 0, nullptr, nullptr);
-    }
-
-    bool load_and_solve(int n_, int b_, const WorkItem& item, atomic<bool>* stop_flag) {
-        n = n_;
-        b = b_;
-        int d0 = item.depth;
-        for (int i = 1; i < d0; i++) h[i] = item.h_prefix[i];
-        s[d0] = item.s_val;
-        extra[d0] = item.extra_val;
-        l[d0] = item.l_val;
-        u[d0] = item.u_val;
-        h[d0] = item.l_val - 1;
-        act_cnt[d0] = item.act_cnt;
-        for (int idx = 0; idx < item.act_cnt; idx++) {
-            int i = item.act[idx];
-            act[d0][idx] = i;
-            d[d0][i] = item.d[i];
-            p[d0][i] = item.p[i];
-            q[d0][i] = item.q[i];
+    void rebuild_need_for_task(int m) {
+        for (int i = 0; i < m - 1; i++) {
+            if (rem_vis[i] > 0) {
+                fill_need_bresenham(need[i], seq[i], max_p[i], max_q[i], i, m, N, cap_hi);
+            }
         }
-        memcpy(sat_u[d0] + d0, item.sat_u + d0, sizeof(int) * (n - d0 + 1));
-        return run(d0, d0, 0, nullptr, stop_flag);
+    }
+
+    void dfs(int m, int cur_sum, const int16_t* parent_UB, const int16_t* just_zero, int jz_cnt) {
+        if (local_found || check_stop()) return;
+
+        if (m == N) {
+            if (cur_sum != target_B) return;
+            if (exact_mode) {
+                for (int i = 0; i < N; i++) {
+                    if (rem_vis[i] != 0) return;
+                }
+            }
+            local_found = true;
+            for (int i = 0; i < N; i++) found_seq[i] = seq[i];
+            if (stop_flag) stop_flag->store(true, memory_order_relaxed);
+            return;
+        }
+
+        // m-1 always sees m
+        if (m > 0 && rem_vis[m - 1] == 0) return;
+
+        const int r = N - m;
+        const int rem_budget = target_B - cur_sum;
+
+        // Immediate suffix lower bound check before touching arrays
+        if (m > 0) {
+            int quick_lb = (req_right > 0) ? M2_lb[r] : M1_lb[r];
+            if (rem_budget < quick_lb) return;
+        }
+
+        int16_t* UB = UB_buf[m];
+        int16_t* LB = LB_buf[m];
+        if (m == 0) {
+            int16_t default_ub = (int16_t)(exact_mode ? (N - 1) : target_B);
+            for (int j = 0; j < N; j++) UB[j] = default_ub;
+        } else {
+            memcpy(UB + m, parent_UB + m, r * sizeof(int16_t));
+        }
+
+        if (N == 1) {
+            LB[0] = (int16_t)(req_left + req_right);
+        } else {
+            for (int j = m; j < N; j++) {
+                if (j == 0) LB[j] = (int16_t)(1 + req_left);
+                else if (j == N - 1) LB[j] = (int16_t)(1 + req_right);
+                else LB[j] = 2;
+            }
+        }
+
+        // Reversal symmetry when left and right boundary requirements match (A401614 and M2)
+        if (req_left == req_right && m > 0 && N > 1) {
+            if (LB[N - 1] < seq[0]) LB[N - 1] = seq[0];
+            if (m > 1 && N > 3 && LB[N - 1] == seq[0] && UB[N - 1] == seq[0]) {
+                if (LB[N - 2] < seq[1]) LB[N - 2] = seq[1];
+            }
+        }
+
+        // Exact budget check at the last building
+        if (r == 1) {
+            if (rem_budget < LB[m] || rem_budget > UB[m]) return;
+            LB[m] = UB[m] = (int16_t)rem_budget;
+        }
+
+        if (LB[m] > UB[m]) return;
+
+        // 1. Tighten UB for vertices whose rem_vis[i] just hit 0 at step m-1
+        for (int k = 0; k < jz_cnt; k++) {
+            const int i = just_zero[k];
+            if (!tighten_ub_bresenham(UB, LB, seq[i], max_p[i], max_q[i], i, m, N)) return;
+        }
+
+        // 2. Collect active prefix vertices (rem_vis[i] > 0)
+        int16_t* active_i = active_i_buf[m];
+        int active_cnt = 0;
+        int rem_sum = 0;
+
+        for (int i = 0; i < m; i++) {
+            const int rv = rem_vis[i];
+            if (rv > 0) {
+                rem_sum += rv;
+                if (i == m - 1) {
+                    if (exact_mode && rv > r) return;
+                } else {
+                    active_i[active_cnt++] = (int16_t)i;
+                }
+            }
+        }
+
+        // Exact-mode mandatory internal edges + parity check
+        if (exact_mode) {
+            if (rem_budget < rem_sum + 2 * (r - 1)) return;
+            if ((rem_budget - rem_sum) & 1) return;
+        }
+
+        // 3. Coupled fixpoint propagation:
+        //    subsegment M1/M2 DP + budget deficit + mandatory blocking + visibility bounds
+        int pre_min[MAXN + 1];
+        int suf_min[MAXN + 1];
+
+        bool changed = true;
+        bool lb_dirty = true;
+        while (changed) {
+            changed = false;
+
+            // (a) Subsegment DP lower bounds (pre_min, suf_min) -> slashes UB[j]
+            if (lb_dirty) {
+                lb_dirty = false;
+                pre_min[m] = 0;
+                for (int j = m + 1; j <= N; j++) {
+                    int best = pre_min[j - 1] + LB[j - 1];
+                    const bool need_R = (j < N) || (req_right > 0);
+                    for (int p = m; p < j - 1; p++) {
+                        const bool need_L = (p > 0) || (req_left > 0);
+                        int sb = (need_L && need_R) ? M2_lb[j - p]
+                               : ((need_L || need_R) ? M1_lb[j - p] : 0);
+                        int cand = pre_min[p] + sb;
+                        if (cand > best) best = cand;
+                    }
+                    pre_min[j] = best;
+                }
+                if (pre_min[N] > rem_budget) return;
+
+                suf_min[N] = 0;
+                for (int k = N - 1; k >= m; k--) {
+                    int best = LB[k] + suf_min[k + 1];
+                    const bool need_L = (k > 0) || (req_left > 0);
+                    for (int q = k + 2; q <= N; q++) {
+                        const bool need_R = (q < N) || (req_right > 0);
+                        int sb = (need_L && need_R) ? M2_lb[q - k]
+                               : ((need_L || need_R) ? M1_lb[q - k] : 0);
+                        int cand = sb + suf_min[q];
+                        if (cand > best) best = cand;
+                    }
+                    suf_min[k] = best;
+                }
+                if (suf_min[m] > rem_budget) return;
+
+                for (int j = m; j < N; j++) {
+                    int max_by_dp = rem_budget - pre_min[j] - suf_min[j + 1];
+                    if (max_by_dp < UB[j]) {
+                        UB[j] = (int16_t)max_by_dp;
+                        if (UB[j] < LB[j]) return;
+                        changed = true;
+                    }
+                }
+            }
+
+            // (b) Budget deficit bound from sum_ub
+            int sum_ub = 0;
+            for (int j = m; j < N; j++) {
+                if (LB[j] > UB[j]) return;
+                sum_ub += UB[j];
+            }
+            if (sum_ub < rem_budget) return;
+
+            const int deficit = sum_ub - rem_budget;
+            for (int j = m; j < N; j++) {
+                int min_by_budget = UB[j] - deficit;
+                if (min_by_budget > LB[j]) {
+                    LB[j] = (int16_t)min_by_budget;
+                    if (LB[j] > UB[j]) return;
+                    changed = true;
+                    lb_dirty = true;
+                }
+            }
+
+            // (c) If m-1 has only 1 remaining visibility, m MUST strictly block (m-1, m+1)
+            if (m > 0 && m < N - 1 && rem_vis[m - 1] == 1) {
+                int min_block = (seq[m - 1] + LB[m + 1]) / 2 + 1;
+                if (min_block > LB[m]) {
+                    LB[m] = (int16_t)min_block;
+                    if (LB[m] > UB[m]) return;
+                    changed = true;
+                    lb_dirty = true;
+                }
+            }
+
+            // (d) Direct visibility bounds on column m using cached need[i][m]
+            if (m > 0) {
+                int min_vis_left = 1; // always sees m-1
+                int max_vis_left = 1;
+                for (int idx = 0; idx < active_cnt; idx++) {
+                    const int nd = need[active_i[idx]][m];
+                    if (nd <= LB[m]) min_vis_left++;
+                    if (nd <= UB[m]) max_vis_left++;
+                }
+                const int min_req_m = min_vis_left + (m < N - 1 ? 1 : 0) + (m == N - 1 ? req_right : 0);
+                if (min_req_m > LB[m]) {
+                    LB[m] = (int16_t)min_req_m;
+                    if (LB[m] > UB[m]) return;
+                    changed = true;
+                    lb_dirty = true;
+                }
+                if (exact_mode) {
+                    const int max_req_m = max_vis_left + (N - 1 - m);
+                    if (max_req_m < UB[m]) {
+                        UB[m] = (int16_t)max_req_m;
+                        if (LB[m] > UB[m]) return;
+                        changed = true;
+                    }
+                }
+            }
+
+            // (e) Exact-mode active visibility propagation
+            if (exact_mode) {
+                for (int idx = 0; idx < active_cnt; idx++) {
+                    const int i = active_i[idx];
+                    const int req = rem_vis[i];
+                    int can_count = 0;
+                    const int16_t* row = need[i];
+                    for (int j = m; j < N; j++) {
+                        if (row[j] <= UB[j]) can_count++;
+                    }
+                    if (can_count < req) return;
+                    if (can_count == req) {
+                        for (int j = m; j < N; j++) {
+                            const int nd = row[j];
+                            if (nd <= UB[j] && nd > LB[j]) {
+                                LB[j] = (int16_t)nd;
+                                if (LB[j] > UB[j]) return;
+                                changed = true;
+                                lb_dirty = true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. Exact-mode per-column edge capacity check
+        if (exact_mode) {
+            int max_absorb = 0;
+            const int m1_active = (m > 0 && rem_vis[m - 1] > 0) ? 1 : 0;
+            for (int j = m; j < N; j++) {
+                int can_see_j = m1_active;
+                for (int idx = 0; idx < active_cnt; idx++) {
+                    if (need[active_i[idx]][j] <= UB[j]) can_see_j++;
+                }
+                int deg_cap = UB[j] - (j < N - 1 ? 1 : 0);
+                if (deg_cap < 0) deg_cap = 0;
+                max_absorb += (can_see_j < deg_cap) ? can_see_j : deg_cap;
+            }
+            if (rem_sum > max_absorb) return;
+        }
+
+        // 5. Branch on v in [LB[m], UB[m]]
+        int16_t* saved_rem = saved_rem_buf[m];
+        if (m > 0) memcpy(saved_rem, rem_vis, m * sizeof(int16_t));
+
+        int16_t* mod_idx = mod_idx_buf[m];
+        int16_t* old_p = old_p_buf[m];
+        int16_t* old_q = old_q_buf[m];
+        int16_t* next_jz = next_jz_buf[m];
+        int16_t* saved_need_i = saved_need_i_buf[m];
+
+        const int min_rem_m = (m < N - 1) ? 1 : 0;
+        const int max_rem_m = N - 1 - m;
+        const int ext_m = (m == 0 ? req_left : 0) + (m == N - 1 ? req_right : 0);
+        const int suffix_len = N - (m + 1);
+        const size_t undo_base = need_undo.size();
+
+        for (int v = LB[m]; v <= UB[m]; v++) {
+            seq[m] = (int16_t)v;
+            int vis_left = 0;
+            bool ok = true;
+            int mod_cnt = 0;
+            int next_jz_cnt = 0;
+            int saved_need_cnt = 0;
+
+            for (int i = 0; i < m; i++) {
+                const int dy = v - seq[i];
+                const int dx = m - i;
+                if (i == m - 1 || dy * max_q[i] >= max_p[i] * dx) {
+                    if (saved_rem[i] == 0) {
+                        ok = false;
+                        break;
+                    }
+                    vis_left++;
+                    const int nr = saved_rem[i] - 1;
+                    rem_vis[i] = (int16_t)nr;
+                    if (nr == 0) next_jz[next_jz_cnt++] = (int16_t)i;
+
+                    mod_idx[mod_cnt] = (int16_t)i;
+                    old_p[mod_cnt] = max_p[i];
+                    old_q[mod_cnt] = max_q[i];
+                    mod_cnt++;
+                    max_p[i] = (int16_t)dy;
+                    max_q[i] = (int16_t)dx;
+                }
+            }
+
+            if (ok) {
+                const int rem_m = v - vis_left - ext_m;
+                const bool rem_ok = exact_mode
+                    ? (rem_m >= min_rem_m && rem_m <= max_rem_m)
+                    : (rem_m >= min_rem_m);
+                if (rem_ok) {
+                    rem_vis[m] = (int16_t)rem_m;
+                    if (collect_mode && m + 1 == split_depth) {
+                        Task t;
+                        t.m = m + 1;
+                        t.cur_sum = cur_sum + v;
+                        t.jz_cnt = next_jz_cnt;
+                        memcpy(t.seq, seq, (m + 1) * sizeof(int16_t));
+                        memcpy(t.rem_vis, rem_vis, (m + 1) * sizeof(int16_t));
+                        memcpy(t.max_p, max_p, (m + 1) * sizeof(int16_t));
+                        memcpy(t.max_q, max_q, (m + 1) * sizeof(int16_t));
+                        if (suffix_len > 0) memcpy(t.UB + m + 1, UB + m + 1, suffix_len * sizeof(int16_t));
+                        if (next_jz_cnt > 0) memcpy(t.just_zero, next_jz, next_jz_cnt * sizeof(int16_t));
+                        collected_tasks->push_back(t);
+                    } else {
+                        // Incrementally update need[i][m+1 .. N-1] ONLY for modified active i
+                        if (suffix_len > 0) {
+                            for (int k = 0; k < mod_cnt; k++) {
+                                const int i = mod_idx[k];
+                                if (rem_vis[i] > 0) {
+                                    if (i < m - 1) {
+                                        size_t pos = need_undo.size();
+                                        need_undo.resize(pos + suffix_len);
+                                        memcpy(need_undo.data() + pos, need[i] + m + 1, suffix_len * sizeof(int16_t));
+                                        saved_need_i[saved_need_cnt++] = (int16_t)i;
+                                    }
+                                    fill_need_bresenham(need[i], seq[i], max_p[i], max_q[i], i, m + 1, N, cap_hi);
+                                }
+                            }
+                        }
+
+                        dfs(m + 1, cur_sum + v, UB, next_jz, next_jz_cnt);
+
+                        // Restore saved need rows
+                        if (saved_need_cnt > 0) {
+                            size_t pos = undo_base;
+                            for (int k = 0; k < saved_need_cnt; k++) {
+                                const int i = saved_need_i[k];
+                                memcpy(need[i] + m + 1, need_undo.data() + pos, suffix_len * sizeof(int16_t));
+                                pos += suffix_len;
+                            }
+                            need_undo.resize(undo_base);
+                        }
+
+                        if (local_found) return;
+                    }
+                }
+            }
+
+            for (int k = 0; k < mod_cnt; k++) {
+                const int i = mod_idx[k];
+                rem_vis[i] = saved_rem[i];
+                max_p[i] = old_p[k];
+                max_q[i] = old_q[k];
+            }
+        }
+    }
+
+    void run_task(const Task& t) {
+        memcpy(seq, t.seq, t.m * sizeof(int16_t));
+        memcpy(rem_vis, t.rem_vis, t.m * sizeof(int16_t));
+        memcpy(max_p, t.max_p, t.m * sizeof(int16_t));
+        memcpy(max_q, t.max_q, t.m * sizeof(int16_t));
+        rebuild_need_for_task(t.m);
+        dfs(t.m, t.cur_sum, t.UB, t.just_zero, t.jz_cnt);
     }
 };
 
-static bool solve_parallel(int n, int b, int num_threads) {
-    if (num_threads <= 1 || n < 16) {
-        auto solver = make_unique<SkylineSolver>();
-        return solver->solve_single(n, b);
+// Persistent thread pool (zero thread-creation overhead across budgets & n)
+class ThreadPool {
+public:
+    int num_threads;
+    vector<unique_ptr<Worker>> workers;
+    vector<thread> threads;
+
+    mutex mtx;
+    condition_variable cv_start;
+    condition_variable cv_done;
+    int generation = 0;
+    int active_workers = 0;
+    bool shutdown = false;
+
+    const vector<Task>* cur_tasks = nullptr;
+    atomic<size_t> next_task{0};
+    atomic<bool> stop_flag{false};
+    atomic<bool> abort_flag{false};
+    atomic<long long> global_nodes{0};
+
+    explicit ThreadPool(int nt) : num_threads(max(1, nt)) {
+        workers.resize(num_threads);
+        for (int i = 0; i < num_threads; i++) {
+            workers[i] = make_unique<Worker>();
+        }
+        for (int t = 1; t < num_threads; t++) {
+            threads.emplace_back([this, t]() { worker_loop(t); });
+        }
     }
 
-    int split_d = (n >= 20) ? 5 : 4;
-    auto root_solver = make_unique<SkylineSolver>();
-    if (!root_solver->init_root(n, b)) return false;
+    ~ThreadPool() {
+        {
+            lock_guard<mutex> lk(mtx);
+            shutdown = true;
+            generation++;
+        }
+        cv_start.notify_all();
+        for (auto& th : threads) th.join();
+    }
 
-    vector<WorkItem> items;
-    items.reserve(2048);
-    if (root_solver->run(1, 1, split_d, &items, nullptr)) return true;
-    if (items.empty()) return false;
+    void run_parallel(int n, int b, bool exact_mode, int req_left, int req_right,
+                      long long max_nodes, const vector<Task>& tasks) {
+        cur_tasks = &tasks;
+        next_task.store(0, memory_order_relaxed);
+        stop_flag.store(false, memory_order_relaxed);
+        abort_flag.store(false, memory_order_relaxed);
+        global_nodes.store(0, memory_order_relaxed);
 
-    atomic<size_t> next_idx{0};
-    atomic<bool> found{false};
-    int workers = min(num_threads, static_cast<int>(items.size()));
+        int cap_hi = exact_mode ? (n + 1) : (b + 1);
+        for (int t = 0; t < num_threads; t++) {
+            auto& w = workers[t];
+            w->N = n;
+            w->target_B = b;
+            w->exact_mode = exact_mode;
+            w->req_left = req_left;
+            w->req_right = req_right;
+            w->cap_hi = cap_hi;
+            w->local_nodes = 0;
+            w->batch_nodes = 0;
+            w->max_nodes = max_nodes;
+            w->local_found = false;
+            w->stop_flag = &stop_flag;
+            w->abort_flag = &abort_flag;
+            w->global_nodes = &global_nodes;
+            w->collect_mode = false;
+            w->need_undo.clear();
+        }
 
-    vector<thread> pool;
-    pool.reserve(workers);
-    for (int t = 0; t < workers; t++) {
-        pool.emplace_back([&]() {
-            auto local = make_unique<SkylineSolver>();
-            while (!found.load(memory_order_relaxed)) {
-                size_t idx = next_idx.fetch_add(1, memory_order_relaxed);
-                if (idx >= items.size()) break;
-                if (local->load_and_solve(n, b, items[idx], &found)) {
-                    found.store(true, memory_order_relaxed);
+        if (num_threads > 1) {
+            {
+                lock_guard<mutex> lk(mtx);
+                active_workers = num_threads - 1;
+                generation++;
+            }
+            cv_start.notify_all();
+        }
+
+        execute_worker(0);
+
+        if (num_threads > 1) {
+            unique_lock<mutex> lk(mtx);
+            cv_done.wait(lk, [this]() { return active_workers == 0; });
+        }
+    }
+
+private:
+    void execute_worker(int tid) {
+        Worker* w = workers[tid].get();
+        const auto& tasks = *cur_tasks;
+        const size_t ntasks = tasks.size();
+        while (!stop_flag.load(memory_order_relaxed)) {
+            size_t idx = next_task.fetch_add(1, memory_order_relaxed);
+            if (idx >= ntasks) break;
+            w->run_task(tasks[idx]);
+            if (w->local_found) break;
+        }
+    }
+
+    void worker_loop(int tid) {
+        int seen_gen = 0;
+        while (true) {
+            {
+                unique_lock<mutex> lk(mtx);
+                cv_start.wait(lk, [this, seen_gen]() { return generation != seen_gen; });
+                if (shutdown) return;
+                seen_gen = generation;
+            }
+            execute_worker(tid);
+            {
+                lock_guard<mutex> lk(mtx);
+                if (--active_workers == 0) cv_done.notify_one();
+            }
+        }
+    }
+};
+
+SearchStatus search_budget(ThreadPool& pool, int n, int b, bool exact_mode,
+                           int req_left, int req_right, long long max_nodes,
+                           long long& out_nodes, int out_seq[MAXN]) {
+    Worker* master = pool.workers[0].get();
+    master->N = n;
+    master->target_B = b;
+    master->exact_mode = exact_mode;
+    master->req_left = req_left;
+    master->req_right = req_right;
+    master->cap_hi = exact_mode ? (n + 1) : (b + 1);
+    master->local_nodes = 0;
+    master->batch_nodes = 0;
+    master->max_nodes = max_nodes;
+    master->local_found = false;
+    master->need_undo.clear();
+
+    // Fast single-threaded path for small n or 1 thread
+    if (pool.num_threads <= 1 || n <= 8) {
+        atomic<bool> stop_flag{false};
+        atomic<bool> abort_flag{false};
+        atomic<long long> global_nodes{0};
+        master->stop_flag = &stop_flag;
+        master->abort_flag = &abort_flag;
+        master->global_nodes = &global_nodes;
+        master->collect_mode = false;
+
+        master->dfs(0, 0, nullptr, nullptr, 0);
+        out_nodes = master->local_nodes;
+        if (master->local_found) {
+            memcpy(out_seq, master->found_seq, n * sizeof(int));
+            return SearchStatus::FOUND;
+        }
+        return abort_flag.load() ? SearchStatus::ABORTED : SearchStatus::IMPOSSIBLE;
+    }
+
+    // Single-pass BFS frontier expansion to generate balanced parallel tasks
+    vector<Task> frontier, next_frontier;
+    long long collect_nodes = 0;
+    const size_t target_tasks = (size_t)pool.num_threads * 32;
+    const int max_split_depth = min(8, n - 2);
+
+    // Level 0 -> Level 1
+    master->collect_mode = true;
+    master->split_depth = 1;
+    master->collected_tasks = &frontier;
+    master->stop_flag = nullptr;
+    master->abort_flag = nullptr;
+    master->global_nodes = nullptr;
+    master->dfs(0, 0, nullptr, nullptr, 0);
+    collect_nodes += master->local_nodes;
+    if (master->local_found) {
+        out_nodes = collect_nodes;
+        memcpy(out_seq, master->found_seq, n * sizeof(int));
+        return SearchStatus::FOUND;
+    }
+
+    for (int depth = 1; depth < max_split_depth && !frontier.empty() && frontier.size() < target_tasks; depth++) {
+        next_frontier.clear();
+        master->local_nodes = 0;
+        master->local_found = false;
+        master->collect_mode = true;
+        master->split_depth = depth + 1;
+        master->collected_tasks = &next_frontier;
+
+        for (const auto& t : frontier) {
+            master->run_task(t);
+            if (master->local_found) {
+                out_nodes = collect_nodes + master->local_nodes;
+                memcpy(out_seq, master->found_seq, n * sizeof(int));
+                return SearchStatus::FOUND;
+            }
+        }
+        collect_nodes += master->local_nodes;
+        frontier.swap(next_frontier);
+    }
+
+    if (frontier.empty()) {
+        out_nodes = collect_nodes;
+        return SearchStatus::IMPOSSIBLE;
+    }
+
+    long long rem_node_limit = 0;
+    if (max_nodes > 0) {
+        if (collect_nodes >= max_nodes) {
+            out_nodes = collect_nodes;
+            return SearchStatus::ABORTED;
+        }
+        rem_node_limit = max_nodes - collect_nodes;
+    }
+
+    pool.run_parallel(n, b, exact_mode, req_left, req_right, rem_node_limit, frontier);
+
+    out_nodes = collect_nodes;
+    bool found = false;
+    for (int t = 0; t < pool.num_threads; t++) {
+        out_nodes += pool.workers[t]->local_nodes;
+        if (!found && pool.workers[t]->local_found) {
+            found = true;
+            memcpy(out_seq, pool.workers[t]->found_seq, n * sizeof(int));
+        }
+    }
+    if (found) return SearchStatus::FOUND;
+    return pool.abort_flag.load() ? SearchStatus::ABORTED : SearchStatus::IMPOSSIBLE;
+}
+
+// Compute proven lower bounds M1_lb[1..target_r] and M2_lb[1..target_r]
+void precompute_subsegment_bounds(ThreadPool& pool, int target_r, int exact_limit,
+                                  long long m_node_cap, bool show_timing) {
+    if (target_r <= M_computed_up_to) return;
+
+    auto t_start = chrono::steady_clock::now();
+    int witness[MAXN];
+
+    for (int r = M_computed_up_to + 1; r <= target_r; r++) {
+        if (r == 1) {
+            M1_lb[1] = 1;
+            M2_lb[1] = 2;
+            M_computed_up_to = 1;
+            continue;
+        }
+
+        // Sound super-additive baseline from already proven smaller lengths
+        int lb1 = 2 * r - 1;
+        int lb2 = 2 * r;
+        for (int k = 1; k < r; k++) {
+            lb1 = max(lb1, M2_lb[k] + M1_lb[r - k]);
+            lb2 = max(lb2, M2_lb[k] + M2_lb[r - k]);
+        }
+
+        bool m1_exact = false, m2_exact = false;
+        long long n1_total = 0, n2_total = 0;
+
+        if (r <= exact_limit) {
+            // Find exact M1(r) (or highest proven lower bound within m_node_cap)
+            int b1 = lb1;
+            while (true) {
+                long long nodes = 0;
+                SearchStatus st = search_budget(pool, r, b1, false, 1, 0, m_node_cap, nodes, witness);
+                n1_total += nodes;
+                if (st == SearchStatus::FOUND) {
+                    if (!verify_witness(witness, r, b1, false, 1, 0)) {
+                        cerr << "// INTERNAL ERROR: M1(" << r << ") witness invalid!\n";
+                        exit(1);
+                    }
+                    lb1 = b1;
+                    m1_exact = true;
+                    break;
+                } else if (st == SearchStatus::IMPOSSIBLE) {
+                    b1++;
+                    lb1 = b1;
+                } else {
+                    // Proved < b1 impossible, so lb1 = b1 is still 100% sound
+                    lb1 = b1;
                     break;
                 }
             }
-        });
+
+            // Find exact M2(r) (note M2(r) >= M1(r) always)
+            int b2 = max(lb2, lb1);
+            while (true) {
+                long long nodes = 0;
+                SearchStatus st = search_budget(pool, r, b2, false, 1, 1, m_node_cap, nodes, witness);
+                n2_total += nodes;
+                if (st == SearchStatus::FOUND) {
+                    if (!verify_witness(witness, r, b2, false, 1, 1)) {
+                        cerr << "// INTERNAL ERROR: M2(" << r << ") witness invalid!\n";
+                        exit(1);
+                    }
+                    lb2 = b2;
+                    m2_exact = true;
+                    break;
+                } else if (st == SearchStatus::IMPOSSIBLE) {
+                    b2++;
+                    lb2 = b2;
+                } else {
+                    lb2 = b2;
+                    break;
+                }
+            }
+        }
+
+        M1_lb[r] = lb1;
+        M2_lb[r] = lb2;
+        M_computed_up_to = r;
+
+        if (show_timing) {
+            cout << "  [precomp r=" << r
+                 << ": M1" << (m1_exact ? "=" : ">=") << M1_lb[r] << " (" << n1_total << "n)"
+                 << ", M2" << (m2_exact ? "=" : ">=") << M2_lb[r] << " (" << n2_total << "n)]\n";
+            cout.flush();
+        }
     }
 
-    for (auto& th : pool) th.join();
-    return found.load(memory_order_relaxed);
+    if (show_timing) {
+        auto t_end = chrono::steady_clock::now();
+        double ms = chrono::duration<double, milli>(t_end - t_start).count();
+        cout << fixed << setprecision(2)
+             << "  [precomp up to r=" << target_r << " done in " << ms << "ms]\n";
+        cout.flush();
+    }
+}
+
+void solve_for_n(ThreadPool& pool, int n, int start_b, int max_b,
+                 int exact_m_limit, long long m_node_cap, bool show_timing) {
+    if (n < 0 || n >= MAXN) {
+        cout << "// ERROR: n=" << n << " out of valid range [0, " << MAXN - 1 << "]\n";
+        cout.flush();
+        return;
+    }
+
+    if (n <= 1) {
+        cout << "a(" << n << ") = 0";
+        if (n == 1) cout << "  witness: 0";
+        cout << "\n";
+        cout.flush();
+        return;
+    }
+
+    precompute_subsegment_bounds(pool, n - 1, exact_m_limit, m_node_cap, show_timing);
+
+    // Sound starting lower bound from M1(k) + M1(n-k)
+    int lb_b = 2 * n - 2;
+    for (int k = 1; k < n; k++) {
+        lb_b = max(lb_b, M1_lb[k] + M1_lb[n - k]);
+    }
+    int b = max(lb_b, start_b);
+    if (b & 1) b++;
+
+    auto t_total0 = chrono::steady_clock::now();
+    long long total_nodes = 0;
+    int witness[MAXN];
+
+    for (; max_b < 0 || b <= max_b; b += 2) {
+        long long nodes = 0;
+        auto t0 = chrono::steady_clock::now();
+        SearchStatus st = search_budget(pool, n, b, true, 0, 0, 0, nodes, witness);
+        auto t1 = chrono::steady_clock::now();
+        double ms = chrono::duration<double, milli>(t1 - t0).count();
+        double mnps = (ms > 0.0) ? (nodes / (ms * 1000.0)) : 0.0;
+        total_nodes += nodes;
+
+        if (show_timing && st == SearchStatus::IMPOSSIBLE) {
+            cout << fixed << setprecision(2)
+                 << "  [n=" << n << ", B=" << b << " impossible, nodes=" << nodes
+                 << ", " << ms << "ms, " << mnps << " Mnodes/s]\n";
+            cout.flush();
+        }
+
+        if (st == SearchStatus::FOUND) {
+            if (!verify_witness(witness, n, b, true, 0, 0)) {
+                cout << "// INTERNAL ERROR: witness verification failed for n=" << n << ", B=" << b << "\n";
+                cout.flush();
+                return;
+            }
+            double total_ms = chrono::duration<double, milli>(t1 - t_total0).count();
+            cout << "a(" << n << ") = " << b << "  witness:";
+            for (int i = 0; i < n; i++) cout << " " << witness[i];
+            if (show_timing) {
+                cout << fixed << setprecision(2)
+                     << "  (nodes=" << total_nodes << ", " << total_ms
+                     << "ms, threads=" << pool.num_threads << ")";
+            }
+            cout << "\n";
+            cout.flush();
+            return;
+        }
+    }
+
+    cout << "// REACHED max-b=" << max_b << " for n=" << n << " (no witness found)\n";
+    cout.flush();
 }
 
 int main(int argc, char* argv[]) {
-    int max_n = 24;
-    if (argc > 1) max_n = atoi(argv[1]);
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
 
-    int num_threads = static_cast<int>(thread::hardware_concurrency());
-    if (num_threads < 1) num_threads = 1;
-    if (argc > 2) num_threads = max(1, atoi(argv[2]));
+    bool show_timing = false;
+    int start_b = 0;
+    int max_b = -1;
+    int exact_m_limit = MAXN;
+    long long m_node_cap = 2'000'000LL;
+    int num_threads = (int)thread::hardware_concurrency();
+    if (num_threads <= 0) num_threads = 1;
+    vector<int> args;
 
-    using clock = chrono::steady_clock;
-    auto total_start = clock::now();
-
-    int prev_b = 0;
-    for (int n = 0; n <= max_n; n++) {
-        auto start = clock::now();
-        int val = 0;
-        if (n <= 1) {
-            val = 0;
+    for (int i = 1; i < argc; i++) {
+        string arg = argv[i];
+        if (arg == "-t" || arg == "--timing") {
+            show_timing = true;
+        } else if ((arg == "-b" || arg == "--start-b") && i + 1 < argc) {
+            start_b = stoi(argv[++i]);
+        } else if (arg == "--max-b" && i + 1 < argc) {
+            max_b = stoi(argv[++i]);
+        } else if ((arg == "-j" || arg == "--threads") && i + 1 < argc) {
+            num_threads = max(1, stoi(argv[++i]));
+        } else if ((arg == "-m" || arg == "--m-limit") && i + 1 < argc) {
+            exact_m_limit = max(0, stoi(argv[++i]));
+        } else if (arg == "--m-nodes" && i + 1 < argc) {
+            m_node_cap = max(0LL, stoll(argv[++i]));
+        } else if (arg == "--no-m") {
+            exact_m_limit = 0;
         } else {
-            int b = max(2 * n - 2, prev_b + 2);
-            while (!solve_parallel(n, b, num_threads)) {
-                b += 2;
+            try {
+                size_t pos = 0;
+                int val = stoi(arg, &pos);
+                if (pos != arg.size()) throw invalid_argument("trailing chars");
+                args.push_back(val);
+            } catch (...) {
+                cout << "// ERROR: Invalid argument '" << arg << "'\n";
+                return 1;
             }
-            val = b;
-            prev_b = b;
         }
-        auto end = clock::now();
-        double ms = chrono::duration<double, milli>(end - start).count();
-
-        cout << "n=" << n << ": " << val
-             << " (" << fixed << setprecision(3) << ms << " ms)" << endl;
     }
 
-    double total_s = chrono::duration<double>(clock::now() - total_start).count();
-    cout << "total (" << num_threads << " threads): "
-         << fixed << setprecision(3) << total_s << " s" << endl;
+    if (args.empty() || args.size() > 2) {
+        cout << "Usage: " << argv[0]
+             << " [-t] [-j threads] [-b start_B] [--max-b max_B] [-m exact_M_limit] [--m-nodes cap] <n> | <start_n> <end_n>\n";
+        return 1;
+    }
+
+    ThreadPool pool(num_threads);
+
+    if (args.size() == 1) {
+        solve_for_n(pool, args[0], start_b, max_b, exact_m_limit, m_node_cap, show_timing);
+    } else {
+        int a = args[0], b = args[1];
+        int step = (a <= b) ? 1 : -1;
+        for (int n = a; ; n += step) {
+            solve_for_n(pool, n, start_b, max_b, exact_m_limit, m_node_cap, show_timing);
+            if (n == b) break;
+        }
+    }
+
     return 0;
 }

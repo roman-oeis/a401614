@@ -1,9 +1,9 @@
 # Compile and run
 
 ```bash
-g++ -O3 -march=native -DNDEBUG solver.cpp -o solver.exe
+g++ -O3 -march=native -DNDEBUG -pthread solver.cpp -o solver
 ```
 
 ```bash
-solver 37
+solver 0 39
 ```
