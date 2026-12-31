@@ -1,154 +1,248 @@
->solver -t 0 39
+>solver -t 0 100
 a(0) = 0
 a(1) = 0  witness: 0
   [precomp up to r=1 done in 0.00ms]
-a(2) = 2  witness: 1 1  (nodes=3, 0.06ms, threads=4)
+a(2) = 2  witness: 1 1  (nodes=3, 0.03ms, threads=4)
   [precomp r=2: M1=3 (3n), M2=4 (3n)]
-  [precomp up to r=2 done in 0.24ms]
-a(3) = 4  witness: 1 2 1  (nodes=4, 0.02ms, threads=4)
+  [precomp up to r=2 done in 0.06ms]
+a(3) = 4  witness: 1 2 1  (nodes=4, 0.00ms, threads=4)
   [precomp r=3: M1=5 (4n), M2=7 (6n)]
-  [precomp up to r=3 done in 0.09ms]
-a(4) = 6  witness: 1 2 2 1  (nodes=5, 0.01ms, threads=4)
+  [precomp up to r=3 done in 0.06ms]
+a(4) = 6  witness: 1 2 2 1  (nodes=5, 0.02ms, threads=4)
   [precomp r=4: M1=9 (11n), M2=10 (8n)]
-  [precomp up to r=4 done in 0.08ms]
-a(5) = 10  witness: 1 3 2 3 1  (nodes=7, 0.02ms, threads=4)
+  [precomp up to r=4 done in 0.06ms]
+a(5) = 10  witness: 1 3 2 3 1  (nodes=7, 0.01ms, threads=4)
   [precomp r=5: M1=11 (6n), M2=12 (6n)]
   [precomp up to r=5 done in 0.06ms]
-  [n=6, B=12 impossible, nodes=3, 0.00ms, 1.03 Mnodes/s]
-a(6) = 14  witness: 1 3 2 4 2 2  (nodes=12, 0.06ms, threads=4)
+  [n=6, B=12 impossible, nodes=3, 0.00ms, 0.94 Mnodes/s]
+a(6) = 14  witness: 1 3 2 4 2 2  (nodes=12, 0.08ms, threads=4)
   [precomp r=6: M1=15 (25n), M2=16 (19n)]
-  [precomp up to r=6 done in 0.08ms]
-a(7) = 16  witness: 1 3 2 4 2 3 1  (nodes=10, 0.01ms, threads=4)
+  [precomp up to r=6 done in 0.07ms]
+a(7) = 16  witness: 1 3 2 4 2 3 1  (nodes=10, 0.02ms, threads=4)
   [precomp r=7: M1=17 (9n), M2=18 (9n)]
   [precomp up to r=7 done in 0.06ms]
-  [n=8, B=18 impossible, nodes=3, 0.00ms, 0.94 Mnodes/s]
-a(8) = 20  witness: 1 3 2 4 2 4 2 2  (nodes=15, 0.14ms, threads=4)
+  [n=8, B=18 impossible, nodes=3, 0.00ms, 0.86 Mnodes/s]
+a(8) = 20  witness: 1 3 2 4 2 4 2 2  (nodes=15, 0.07ms, threads=4)
   [precomp r=8: M1=21 (41n), M2=22 (28n)]
-  [precomp up to r=8 done in 0.08ms]
-a(9) = 22  witness: 1 3 2 4 2 4 2 3 1  (nodes=27, 0.14ms, threads=4)
+  [precomp up to r=8 done in 0.09ms]
+a(9) = 22  witness: 1 3 2 4 2 4 2 3 1  (nodes=27, 0.16ms, threads=4)
   [precomp r=9: M1=23 (32n), M2=24 (25n)]
-  [precomp up to r=9 done in 0.26ms]
-  [n=10, B=24 impossible, nodes=3, 0.01ms, 0.44 Mnodes/s]
-a(10) = 26  witness: 1 3 3 2 4 4 2 3 3 1  (nodes=94, 0.25ms, threads=4)
+  [precomp up to r=9 done in 0.32ms]
+  [n=10, B=24 impossible, nodes=3, 0.01ms, 0.43 Mnodes/s]
+a(10) = 26  witness: 1 3 3 2 4 4 2 3 3 1  (nodes=94, 0.39ms, threads=4)
   [precomp r=10: M1=27 (165n), M2=28 (117n)]
-  [precomp up to r=10 done in 0.50ms]
-  [n=11, B=28 impossible, nodes=38, 0.11ms, 0.33 Mnodes/s]
-a(11) = 30  witness: 1 3 2 5 2 4 2 5 2 3 1  (nodes=244, 0.50ms, threads=4)
-  [precomp r=11: M1=31 (503n), M2=32 (350n)]
-  [precomp up to r=11 done in 1.17ms]
-  [n=12, B=32 impossible, nodes=85, 0.19ms, 0.44 Mnodes/s]
-a(12) = 34  witness: 1 3 2 5 2 4 2 5 2 4 2 2  (nodes=499, 0.65ms, threads=4)
-  [precomp r=12: M1=35 (645n), M2=36 (556n)]
-  [precomp up to r=12 done in 1.70ms]
-  [n=13, B=36 impossible, nodes=173, 0.32ms, 0.54 Mnodes/s]
-a(13) = 38  witness: 1 3 2 5 2 4 2 6 2 4 2 4 1  (nodes=425, 0.95ms, threads=4)
-  [precomp r=13: M1=38 (440n), M2=39 (398n)]
-  [precomp up to r=13 done in 1.64ms]
-  [n=14, B=40 impossible, nodes=558, 0.78ms, 0.72 Mnodes/s]
-a(14) = 42  witness: 1 3 2 5 2 4 2 6 2 4 2 5 2 2  (nodes=837, 1.36ms, threads=4)
-  [precomp r=14: M1=42 (1104n), M2=43 (932n)]
-  [precomp up to r=14 done in 2.22ms]
-a(15) = 44  witness: 1 3 2 5 2 4 2 6 2 4 2 5 2 3 1  (nodes=282, 0.49ms, threads=4)
-  [precomp r=15: M1=45 (673n), M2=46 (697n)]
-  [precomp up to r=15 done in 2.06ms]
-  [n=16, B=46 impossible, nodes=243, 0.42ms, 0.58 Mnodes/s]
-a(16) = 48  witness: 1 3 2 5 2 5 2 4 2 6 2 5 2 3 3 1  (nodes=501, 1.35ms, threads=4)
+  [precomp up to r=10 done in 0.63ms]
+  [n=11, B=28 impossible, nodes=38, 0.16ms, 0.24 Mnodes/s]
+a(11) = 30  witness: 1 3 2 5 2 4 2 5 2 3 1  (nodes=243, 0.62ms, threads=4)
+  [precomp r=11: M1=31 (498n), M2=32 (349n)]
+  [precomp up to r=11 done in 1.27ms]
+  [n=12, B=32 impossible, nodes=85, 0.26ms, 0.33 Mnodes/s]
+a(12) = 34  witness: 1 3 2 5 2 4 2 5 2 4 2 2  (nodes=494, 0.96ms, threads=4)
+  [precomp r=12: M1=35 (601n), M2=36 (556n)]
+  [precomp up to r=12 done in 2.40ms]
+  [n=13, B=36 impossible, nodes=173, 0.26ms, 0.65 Mnodes/s]
+a(13) = 38  witness: 1 3 2 5 2 4 2 6 2 4 2 4 1  (nodes=425, 0.83ms, threads=4)
+  [precomp r=13: M1=38 (440n), M2=39 (379n)]
+  [precomp up to r=13 done in 1.45ms]
+  [n=14, B=40 impossible, nodes=558, 0.55ms, 1.02 Mnodes/s]
+a(14) = 42  witness: 1 3 2 5 2 4 2 6 2 4 2 5 2 2  (nodes=837, 1.29ms, threads=4)
+  [precomp r=14: M1=42 (1104n), M2=43 (713n)]
+  [precomp up to r=14 done in 2.52ms]
+a(15) = 44  witness: 1 3 2 5 2 4 2 6 2 4 2 5 2 3 1  (nodes=282, 0.54ms, threads=4)
+  [precomp r=15: M1=45 (625n), M2=46 (737n)]
+  [precomp up to r=15 done in 3.18ms]
+  [n=16, B=46 impossible, nodes=243, 0.35ms, 0.70 Mnodes/s]
+a(16) = 48  witness: 1 3 2 5 2 4 2 6 2 4 2 5 2 4 2 2  (nodes=611, 1.10ms, threads=4)
   [precomp r=16: M1=49 (2626n), M2=51 (7437n)]
-  [precomp up to r=16 done in 5.03ms]
-  [n=17, B=50 impossible, nodes=659, 0.80ms, 0.83 Mnodes/s]
-a(17) = 52  witness: 1 3 2 5 2 4 2 6 2 4 2 6 2 4 2 4 1  (nodes=1191, 1.56ms, threads=4)
+  [precomp up to r=16 done in 5.07ms]
+  [n=17, B=50 impossible, nodes=659, 1.26ms, 0.52 Mnodes/s]
+a(17) = 52  witness: 1 3 2 5 2 4 2 6 2 4 2 6 2 4 2 4 1  (nodes=1191, 2.14ms, threads=4)
   [precomp r=17: M1=53 (5496n), M2=54 (4329n)]
-  [precomp up to r=17 done in 3.82ms]
-  [n=18, B=54 impossible, nodes=1357, 0.98ms, 1.38 Mnodes/s]
-a(18) = 56  witness: 1 3 2 5 3 3 6 2 4 2 6 2 4 2 5 2 3 1  (nodes=1762, 1.82ms, threads=4)
-  [precomp r=18: M1=56 (2902n), M2=58 (9383n)]
-  [precomp up to r=18 done in 5.76ms]
-a(19) = 58  witness: 1 3 2 5 2 4 2 6 2 4 2 6 2 4 2 5 2 3 1  (nodes=576, 0.66ms, threads=4)
-  [precomp r=19: M1=60 (8422n), M2=62 (28398n)]
-  [precomp up to r=19 done in 11.49ms]
-a(20) = 62  witness: 1 3 2 5 2 4 2 6 2 4 2 6 2 4 2 5 2 4 2 2  (nodes=884, 0.78ms, threads=4)
-  [precomp r=20: M1=64 (13990n), M2=65 (9320n)]
-  [precomp up to r=20 done in 8.61ms]
-a(21) = 66  witness: 1 3 2 5 2 5 2 4 2 6 2 6 2 4 2 5 2 5 2 3 1  (nodes=1369, 1.09ms, threads=4)
-  [precomp r=21: M1=67 (8237n), M2=68 (5393n)]
-  [precomp up to r=21 done in 4.90ms]
-  [n=22, B=68 impossible, nodes=1725, 0.90ms, 1.92 Mnodes/s]
-a(22) = 70  witness: 1 3 2 5 2 4 2 7 2 4 2 6 2 4 2 6 2 5 2 3 3 1  (nodes=2963, 2.55ms, threads=4)
-  [precomp r=22: M1=71 (23136n), M2=73 (85293n)]
-  [precomp up to r=22 done in 31.01ms]
-  [n=23, B=72 impossible, nodes=3548, 2.06ms, 1.72 Mnodes/s]
-a(23) = 74  witness: 1 3 2 5 2 4 2 7 2 4 2 6 2 4 2 7 2 4 2 5 2 3 1  (nodes=11305, 6.22ms, threads=4)
-  [precomp r=23: M1=75 (44885n), M2=77 (164295n)]
-  [precomp up to r=23 done in 58.67ms]
-  [n=24, B=76 impossible, nodes=6373, 2.65ms, 2.40 Mnodes/s]
-a(24) = 78  witness: 1 3 2 5 2 4 2 7 2 4 2 6 2 4 2 7 2 4 2 6 2 3 3 1  (nodes=18338, 8.48ms, threads=4)
-  [precomp r=24: M1=79 (73001n), M2=80 (44198n)]
-  [precomp up to r=24 done in 30.91ms]
-  [n=25, B=80 impossible, nodes=10171, 4.61ms, 2.20 Mnodes/s]
-a(25) = 82  witness: 1 3 2 5 3 3 6 2 4 2 7 2 4 2 6 2 4 2 6 2 5 2 3 3 1  (nodes=14215, 7.23ms, threads=4)
-  [precomp r=25: M1=82 (27415n), M2=83 (21522n)]
-  [precomp up to r=25 done in 15.74ms]
-  [n=26, B=84 impossible, nodes=22545, 9.67ms, 2.33 Mnodes/s]
-a(26) = 86  witness: 1 3 2 5 2 4 2 6 2 5 3 3 7 2 4 2 7 2 4 2 5 2 5 2 3 1  (nodes=25675, 13.25ms, threads=4)
-  [precomp r=26: M1=86 (92013n), M2=87 (56225n)]
-  [precomp up to r=26 done in 47.03ms]
-  [n=27, B=88 impossible, nodes=37450, 13.00ms, 2.88 Mnodes/s]
-a(27) = 90  witness: 1 3 2 5 2 4 2 6 2 5 3 3 7 2 4 2 7 2 4 2 5 2 5 2 4 2 2  (nodes=40799, 16.22ms, threads=4)
-  [precomp r=27: M1=90 (200103n), M2=91 (109853n)]
-  [precomp up to r=27 done in 92.83ms]
-a(28) = 92  witness: 1 3 2 5 2 5 2 4 2 7 2 4 2 7 2 4 2 6 2 4 2 6 2 5 2 3 3 1  (nodes=11200, 6.18ms, threads=4)
-  [precomp r=28: M1=93 (60396n), M2=95 (210511n)]
-  [precomp up to r=28 done in 82.38ms]
-  [n=29, B=94 impossible, nodes=6095, 2.99ms, 2.04 Mnodes/s]
-a(29) = 96  witness: 1 3 3 2 5 2 6 2 4 2 6 2 4 2 7 2 4 2 7 2 4 2 5 2 5 2 4 2 2  (nodes=40563, 16.80ms, threads=4)
-  [precomp r=29: M1=97 (137412n), M2=98 (83759n)]
-  [precomp up to r=29 done in 75.60ms]
-  [n=30, B=98 impossible, nodes=11243, 5.36ms, 2.10 Mnodes/s]
-a(30) = 100  witness: 1 3 2 6 2 4 2 6 2 4 2 7 2 4 2 7 2 4 2 6 2 4 2 6 2 5 2 3 3 1  (nodes=49022, 26.75ms, threads=4)
-  [precomp r=30: M1=101 (285651n), M2=102 (151049n)]
-  [precomp up to r=30 done in 164.80ms]
-  [n=31, B=102 impossible, nodes=18009, 8.53ms, 2.11 Mnodes/s]
-a(31) = 104  witness: 1 3 2 5 2 4 2 6 2 5 3 3 7 2 4 2 7 2 4 2 6 2 4 2 6 2 5 2 3 3 1  (nodes=37809, 22.83ms, threads=4)
-  [precomp r=31: M1=105 (540050n), M2=106 (297608n)]
-  [precomp up to r=31 done in 301.52ms]
-  [n=32, B=106 impossible, nodes=27752, 13.70ms, 2.03 Mnodes/s]
-a(32) = 108  witness: 1 3 2 5 2 4 2 6 2 6 2 4 3 7 2 4 2 7 2 4 2 6 2 4 2 6 2 5 2 3 3 1  (nodes=58229, 33.23ms, threads=4)
-  [precomp r=32: M1=108 (162847n), M2=109 (91832n)]
-  [precomp up to r=32 done in 109.55ms]
-a(33) = 110  witness: 1 3 3 2 5 2 6 2 4 2 6 2 4 2 7 2 4 2 7 2 4 2 6 2 4 2 6 2 5 2 3 3 1  (nodes=21450, 11.72ms, threads=4)
-  [precomp r=33: M1=111 (45486n), M2=112 (21816n)]
-  [precomp up to r=33 done in 34.29ms]
-  [n=34, B=112 impossible, nodes=3641, 2.94ms, 1.24 Mnodes/s]
-  [n=34, B=114 impossible, nodes=83984, 37.93ms, 2.21 Mnodes/s]
-  [n=34, B=116 impossible, nodes=584714, 237.40ms, 2.46 Mnodes/s]
-a(34) = 118  witness: 1 3 3 2 5 2 6 2 4 2 6 2 4 2 7 2 4 2 7 2 6 3 4 2 6 6 2 4 2 5 2 4 2 2  (nodes=954726, 513.26ms, threads=4)
-  [precomp r=34: M1=116 (637656n), M2>=118 (6748050n)]
-  [precomp up to r=34 done in 3547.57ms]
-  [n=35, B=118 impossible, nodes=122263, 56.47ms, 2.17 Mnodes/s]
-  [n=35, B=120 impossible, nodes=777191, 339.67ms, 2.29 Mnodes/s]
-a(35) = 122  witness: 1 3 3 2 5 2 6 2 4 2 6 2 4 2 7 2 7 2 4 4 2 6 2 7 2 4 2 6 3 3 5 2 4 2 2  (nodes=1971983, 1436.40ms, threads=4)
-  [precomp r=35: M1>=120 (4456669n), M2>=121 (2451622n)]
-  [precomp up to r=35 done in 5340.12ms]
-  [n=36, B=122 impossible, nodes=169399, 90.60ms, 1.87 Mnodes/s]
-  [n=36, B=124 impossible, nodes=1021184, 597.12ms, 1.71 Mnodes/s]
-a(36) = 126  witness: 1 3 3 2 5 2 6 2 4 2 6 2 4 2 7 2 7 2 4 4 2 6 2 7 2 6 2 4 3 6 2 5 2 3 3 1  (nodes=2605776, 2191.66ms, threads=4)
-  [precomp r=36: M1>=124 (6902952n), M2>=125 (4081165n)]
-  [precomp up to r=36 done in 8027.06ms]
-  [n=37, B=126 impossible, nodes=229654, 146.63ms, 1.57 Mnodes/s]
-  [n=37, B=128 impossible, nodes=1331780, 729.79ms, 1.82 Mnodes/s]
-  [n=37, B=130 impossible, nodes=6401261, 3017.38ms, 2.12 Mnodes/s]
-a(37) = 132  witness: 1 3 2 5 2 4 2 6 2 5 3 3 7 2 6 2 4 4 2 8 3 3 8 2 4 3 6 2 4 2 6 2 5 2 3 3 1  (nodes=7983846, 3914.72ms, threads=4)
-  [precomp r=37: M1>=127 (2615521n), M2>=129 (6199179n)]
-  [precomp up to r=37 done in 4817.52ms]
-  [n=38, B=128 impossible, nodes=22913, 14.80ms, 1.55 Mnodes/s]
-  [n=38, B=130 impossible, nodes=305590, 155.60ms, 1.96 Mnodes/s]
-  [n=38, B=132 impossible, nodes=1721166, 841.82ms, 2.04 Mnodes/s]
-  [n=38, B=134 impossible, nodes=8424135, 4108.32ms, 2.05 Mnodes/s]
-a(38) = 136  witness: 1 3 2 5 2 4 2 6 2 5 3 3 7 2 6 2 4 4 2 8 3 3 8 2 4 3 6 2 4 2 7 2 4 2 5 2 3 1  (nodes=11108735, 5991.70ms, threads=4)
-  [precomp r=38: M1>=131 (4372140n), M2>=133 (8452466n)]
-  [precomp up to r=38 done in 10439.97ms]
-  [n=39, B=132 impossible, nodes=36531, 24.79ms, 1.47 Mnodes/s]
-  [n=39, B=134 impossible, nodes=404025, 214.65ms, 1.88 Mnodes/s]
-  [n=39, B=136 impossible, nodes=2214333, 1398.23ms, 1.58 Mnodes/s]
-  [n=39, B=138 impossible, nodes=11082088, 5286.09ms, 2.10 Mnodes/s]
-a(39) = 140  witness: 1 3 2 5 2 4 2 6 2 5 3 3 7 2 6 2 4 4 2 8 3 3 8 2 4 3 6 2 4 2 7 2 4 2 6 2 3 3 1  (nodes=14568095, 7837.82ms, threads=4)
+  [precomp up to r=17 done in 4.40ms]
+  [n=18, B=54 impossible, nodes=1357, 0.83ms, 1.63 Mnodes/s]
+a(18) = 56  witness: 1 3 2 5 3 3 6 2 4 2 6 2 4 2 5 2 3 1  (nodes=1608, 1.55ms, threads=4)
+  [precomp r=18: M1=56 (2635n), M2=58 (11028n)]
+  [precomp up to r=18 done in 6.53ms]
+a(19) = 58  witness: 1 3 2 5 2 4 2 6 2 4 2 6 2 4 2 5 2 3 1  (nodes=576, 0.57ms, threads=4)
+  [precomp r=19: M1=60 (8422n), M2=62 (24526n)]
+  [precomp up to r=19 done in 10.44ms]
+a(20) = 62  witness: 1 3 2 5 2 4 2 6 2 4 2 6 2 4 2 5 2 4 2 2  (nodes=884, 1.04ms, threads=4)
+  [precomp r=20: M1=64 (14532n), M2=65 (9320n)]
+  [precomp up to r=20 done in 8.40ms]
+a(21) = 66  witness: 1 3 2 5 2 5 2 4 2 6 2 6 2 4 2 5 2 5 2 3 1  (nodes=1369, 1.38ms, threads=4)
+  [precomp r=21: M1=67 (8237n), M2=68 (3995n)]
+  [precomp up to r=21 done in 5.50ms]
+  [n=22, B=68 impossible, nodes=1725, 1.04ms, 1.66 Mnodes/s]
+a(22) = 70  witness: 1 3 2 5 2 5 2 4 2 6 2 6 2 4 2 5 2 5 2 4 2 2  (nodes=3869, 2.99ms, threads=4)
+  [precomp r=22: M1=71 (23136n), M2=73 (85255n)]
+  [precomp up to r=22 done in 31.88ms]
+  [n=23, B=72 impossible, nodes=3548, 1.73ms, 2.05 Mnodes/s]
+a(23) = 74  witness: 1 3 2 5 2 4 2 7 2 4 2 6 2 4 2 7 2 4 2 5 2 3 1  (nodes=11305, 4.88ms, threads=4)
+  [precomp r=23: M1=75 (47901n), M2=77 (134209n)]
+  [precomp up to r=23 done in 48.85ms]
+  [n=24, B=76 impossible, nodes=6373, 3.28ms, 1.94 Mnodes/s]
+a(24) = 78  witness: 1 3 2 5 2 4 2 7 2 4 2 6 2 4 2 7 2 4 2 6 2 3 3 1  (nodes=13796, 7.30ms, threads=4)
+  [precomp r=24: M1=79 (71171n), M2=80 (45532n)]
+  [precomp up to r=24 done in 40.10ms]
+  [n=25, B=80 impossible, nodes=10171, 3.90ms, 2.60 Mnodes/s]
+a(25) = 82  witness: 1 3 2 5 3 3 6 2 4 2 7 2 4 2 6 2 4 2 6 2 5 2 3 3 1  (nodes=15024, 6.29ms, threads=4)
+  [precomp r=25: M1=82 (28355n), M2=83 (21526n)]
+  [precomp up to r=25 done in 16.94ms]
+  [n=26, B=84 impossible, nodes=22545, 8.65ms, 2.61 Mnodes/s]
+a(26) = 86  witness: 1 3 2 5 3 3 6 2 4 2 7 2 4 2 6 2 4 2 7 2 4 2 5 2 3 1  (nodes=26838, 11.72ms, threads=4)
+  [precomp r=26: M1=86 (70954n), M2=87 (56225n)]
+  [precomp up to r=26 done in 39.62ms]
+  [n=27, B=88 impossible, nodes=37450, 14.28ms, 2.62 Mnodes/s]
+a(27) = 90  witness: 1 3 2 5 3 3 6 2 4 2 7 2 4 2 6 2 4 2 7 2 4 2 6 2 3 3 1  (nodes=40799, 16.83ms, threads=4)
+  [precomp r=27: M1=90 (200100n), M2=91 (117627n)]
+  [precomp up to r=27 done in 97.32ms]
+a(28) = 92  witness: 1 3 2 5 2 5 2 4 2 7 2 4 2 7 2 4 2 6 2 4 2 6 2 5 2 3 3 1  (nodes=11200, 7.66ms, threads=4)
+  [precomp r=28: M1=93 (60396n), M2=95 (210508n)]
+  [precomp up to r=28 done in 83.82ms]
+  [n=29, B=94 impossible, nodes=6095, 3.44ms, 1.77 Mnodes/s]
+a(29) = 96  witness: 1 3 3 2 5 2 6 2 4 2 6 2 4 2 7 2 4 2 7 2 4 2 5 2 5 2 4 2 2  (nodes=39957, 16.79ms, threads=4)
+  [precomp r=29: M1=97 (137392n), M2=98 (83756n)]
+  [precomp up to r=29 done in 85.43ms]
+  [n=30, B=98 impossible, nodes=11243, 5.26ms, 2.14 Mnodes/s]
+a(30) = 100  witness: 1 3 2 6 2 4 2 6 2 4 2 7 2 4 2 7 2 4 2 6 2 4 2 6 2 5 2 3 3 1  (nodes=49021, 32.57ms, threads=4)
+  [precomp r=30: M1=101 (285620n), M2=102 (151025n)]
+  [precomp up to r=30 done in 164.18ms]
+  [n=31, B=102 impossible, nodes=18009, 8.03ms, 2.24 Mnodes/s]
+a(31) = 104  witness: 1 3 2 5 2 4 2 6 2 5 3 3 7 2 4 2 7 2 4 2 6 2 4 2 6 2 5 2 3 3 1  (nodes=37809, 22.21ms, threads=4)
+  [precomp r=31: M1=105 (540151n), M2=106 (218481n)]
+  [precomp up to r=31 done in 270.48ms]
+  [n=32, B=106 impossible, nodes=27752, 13.45ms, 2.06 Mnodes/s]
+a(32) = 108  witness: 1 3 2 5 2 4 2 6 2 6 2 4 3 7 2 4 2 7 2 4 2 6 2 4 2 6 2 5 2 3 3 1  (nodes=58229, 36.11ms, threads=4)
+  [precomp r=32: M1=108 (162896n), M2=109 (91832n)]
+  [precomp up to r=32 done in 117.88ms]
+a(33) = 110  witness: 1 3 3 2 5 2 6 2 4 2 6 2 4 2 7 2 4 2 7 2 4 2 6 2 4 2 6 2 5 2 3 3 1  (nodes=21168, 11.20ms, threads=4)
+  [precomp r=33: M1=111 (45485n), M2=112 (21816n)]
+  [precomp up to r=33 done in 32.54ms]
+  [n=34, B=112 impossible, nodes=3641, 3.15ms, 1.16 Mnodes/s]
+  [n=34, B=114 impossible, nodes=83984, 37.42ms, 2.24 Mnodes/s]
+  [n=34, B=116 impossible, nodes=584714, 247.17ms, 2.37 Mnodes/s]
+a(34) = 118  witness: 1 3 2 5 2 4 2 6 2 6 2 5 2 5 2 7 2 7 2 5 2 5 2 6 2 6 2 4 2 5 2 4 2 2  (nodes=951838, 534.68ms, threads=4)
+  [precomp r=34: M1=116 (500154n), M2>=118 (6730487n)]
+  [precomp up to r=34 done in 4945.07ms]
+  [n=35, B=118 impossible, nodes=122263, 69.75ms, 1.75 Mnodes/s]
+  [n=35, B=120 impossible, nodes=777191, 525.48ms, 1.48 Mnodes/s]
+a(35) = 122  witness: 1 3 3 2 5 2 6 2 4 2 6 2 4 2 7 2 7 2 4 4 2 6 2 7 2 4 2 6 3 3 5 2 4 2 2  (nodes=1967890, 1481.15ms, threads=4)
+  [precomp r=35: M1>=120 (4442373n), M2>=121 (2451622n)]
+  [precomp up to r=35 done in 3891.73ms]
+  [n=36, B=122 impossible, nodes=169399, 90.30ms, 1.88 Mnodes/s]
+  [n=36, B=124 impossible, nodes=1021184, 508.02ms, 2.01 Mnodes/s]
+a(36) = 126  witness: 1 3 3 2 5 2 6 2 4 2 6 2 4 2 7 2 7 2 4 4 2 6 2 7 2 6 2 4 3 6 2 5 2 3 3 1  (nodes=2605776, 1673.92ms, threads=4)
+  [precomp r=36: M1>=124 (6837819n), M2>=125 (4077147n)]
+  [precomp up to r=36 done in 5519.68ms]
+  [n=37, B=126 impossible, nodes=229654, 120.38ms, 1.91 Mnodes/s]
+  [n=37, B=128 impossible, nodes=1331780, 768.43ms, 1.73 Mnodes/s]
+  [n=37, B=130 impossible, nodes=6401261, 3237.23ms, 1.98 Mnodes/s]
+a(37) = 132  witness: 1 3 2 5 2 4 2 6 2 5 3 3 7 2 6 2 4 4 2 8 3 3 8 2 4 3 6 2 4 2 6 2 5 2 3 3 1  (nodes=8449246, 4686.69ms, threads=4)
+  [precomp r=37: M1>=127 (2615524n), M2>=129 (6198120n)]
+  [precomp up to r=37 done in 4738.76ms]
+  [n=38, B=128 impossible, nodes=22913, 17.00ms, 1.35 Mnodes/s]
+  [n=38, B=130 impossible, nodes=305590, 197.58ms, 1.55 Mnodes/s]
+  [n=38, B=132 impossible, nodes=1721166, 957.72ms, 1.80 Mnodes/s]
+  [n=38, B=134 impossible, nodes=8424135, 4384.73ms, 1.92 Mnodes/s]
+a(38) = 136  witness: 1 3 2 5 2 4 2 6 2 5 3 3 7 2 6 2 4 4 2 8 3 3 8 2 4 3 6 2 4 2 7 2 4 2 5 2 3 1  (nodes=11108735, 6306.92ms, threads=4)
+  [precomp r=38: M1>=131 (4371848n), M2>=133 (8452455n)]
+  [precomp up to r=38 done in 7974.99ms]
+  [n=39, B=132 impossible, nodes=36531, 24.34ms, 1.50 Mnodes/s]
+  [n=39, B=134 impossible, nodes=404025, 237.84ms, 1.70 Mnodes/s]
+  [n=39, B=136 impossible, nodes=2214333, 1235.54ms, 1.79 Mnodes/s]
+  [n=39, B=138 impossible, nodes=11082088, 6474.78ms, 1.71 Mnodes/s]
+a(39) = 140  witness: 1 3 2 5 2 4 2 6 2 5 3 3 7 2 6 2 4 4 2 8 3 3 8 2 4 3 6 2 4 2 7 2 4 2 6 2 3 3 1  (nodes=14568095, 9335.59ms, threads=4)
+  [precomp r=39: M1>=135 (6140257n), M2>=136 (3130737n)]
+  [precomp up to r=39 done in 13521.47ms]
+  [n=40, B=136 impossible, nodes=52799, 129.78ms, 0.41 Mnodes/s]
+  [n=40, B=138 impossible, nodes=526411, 1391.36ms, 0.38 Mnodes/s]
+  [n=40, B=140 impossible, nodes=2855261, 4123.18ms, 0.69 Mnodes/s]
+a(40) = 142  witness: 1 3 3 2 5 2 6 2 4 2 6 2 4 2 7 7 2 4 2 5 5 2 4 2 7 7 2 4 2 6 2 4 2 6 2 5 2 3 3 1  (nodes=5939533, 9574.58ms, threads=4)
+  [precomp r=40: M1>=139 (9187423n), M2>=140 (4642403n)]
+  [precomp up to r=40 done in 9490.78ms]
+  [n=41, B=140 impossible, nodes=71882, 53.92ms, 1.33 Mnodes/s]
+  [n=41, B=142 impossible, nodes=679888, 467.33ms, 1.45 Mnodes/s]
+  [n=41, B=144 impossible, nodes=3670975, 2498.91ms, 1.47 Mnodes/s]
+a(41) = 146  witness: 1 3 3 2 5 2 6 2 4 2 6 2 4 2 7 7 2 4 2 6 2 6 2 4 2 7 7 2 4 2 6 2 4 2 6 2 5 2 3 3 1  (nodes=6396008, 5491.60ms, threads=4)
+  [precomp r=41: M1>=142 (3413057n), M2>=144 (6506199n)]
+  [precomp up to r=41 done in 7168.34ms]
+  [n=42, B=144 impossible, nodes=128123, 112.76ms, 1.14 Mnodes/s]
+  [n=42, B=146 impossible, nodes=866207, 661.75ms, 1.31 Mnodes/s]
+  [n=42, B=148 impossible, nodes=4730870, 3543.46ms, 1.34 Mnodes/s]
+a(42) = 150  witness: 1 3 3 2 6 2 4 2 7 2 4 2 7 2 4 2 6 3 4 2 8 2 8 2 4 3 6 2 4 2 7 2 4 2 7 2 4 2 5 2 3 1  (nodes=14227188, 10466.66ms, threads=4)
+  [precomp r=42: M1>=146 (5300564n), M2>=147 (2379707n)]
+  [precomp up to r=42 done in 7135.37ms]
+  [n=43, B=148 impossible, nodes=170508, 218.38ms, 0.78 Mnodes/s]
+  [n=43, B=150 impossible, nodes=1102024, 1665.06ms, 0.66 Mnodes/s]
+  [n=43, B=152 impossible, nodes=6098948, 5587.32ms, 1.09 Mnodes/s]
+a(43) = 154  witness: 1 3 3 2 6 2 4 2 7 2 4 2 7 2 4 2 6 2 5 3 3 8 2 8 2 4 3 6 2 4 2 7 2 4 2 7 2 4 2 5 2 3 1  (nodes=15920175, 17820.43ms, threads=4)
+  [precomp r=43: M1>=150 (7550456n), M2>=151 (3839421n)]
+  [precomp up to r=43 done in 10937.50ms]
+  [n=44, B=152 impossible, nodes=226279, 161.39ms, 1.40 Mnodes/s]
+  [n=44, B=154 impossible, nodes=1402062, 1404.17ms, 1.00 Mnodes/s]
+  [n=44, B=156 impossible, nodes=7852634, 7365.09ms, 1.07 Mnodes/s]
+a(44) = 158  witness: 1 3 2 5 2 4 2 7 2 4 2 7 2 4 2 6 2 5 3 3 8 2 8 2 4 3 6 2 4 2 7 2 4 2 7 2 4 2 6 2 4 2 4 1  (nodes=12626602, 11838.05ms, threads=4)
+  [precomp r=44: M1>=153 (2603441n), M2>=155 (5623727n)]
+  [precomp up to r=44 done in 9212.39ms]
+  [n=45, B=154 impossible, nodes=20857, 31.30ms, 0.67 Mnodes/s]
+  [n=45, B=156 impossible, nodes=293052, 740.44ms, 0.40 Mnodes/s]
+  [n=45, B=158 impossible, nodes=1779077, 2396.70ms, 0.74 Mnodes/s]
+  [n=45, B=160 impossible, nodes=10098467, 8185.73ms, 1.23 Mnodes/s]
+a(45) = 162  witness: 1 3 2 5 2 4 2 7 2 4 2 7 2 4 2 6 2 5 3 3 8 2 8 2 4 3 6 2 4 2 7 2 4 2 7 2 4 2 6 3 3 5 2 3 1  (nodes=16176387, 15126.23ms, threads=4)
+  [precomp r=45: M1>=157 (4041938n), M2>=159 (8120978n)]
+  [precomp up to r=45 done in 12649.17ms]
+  [n=46, B=158 impossible, nodes=32565, 32.39ms, 1.01 Mnodes/s]
+  [n=46, B=160 impossible, nodes=378394, 295.94ms, 1.28 Mnodes/s]
+  [n=46, B=162 impossible, nodes=2253569, 1861.55ms, 1.21 Mnodes/s]
+  [n=46, B=164 impossible, nodes=12979166, 13078.88ms, 0.99 Mnodes/s]
+a(46) = 166  witness: 1 3 2 5 2 4 2 7 2 4 2 7 2 4 2 6 2 5 3 3 8 2 8 2 4 3 6 2 4 2 7 2 4 2 7 2 4 2 6 3 3 5 2 4 2 2  (nodes=17977452, 17304.71ms, threads=4)
+  [precomp r=46: M1>=161 (5843452n), M2>=162 (3096302n)]
+  [precomp up to r=46 done in 9350.81ms]
+  [n=47, B=162 impossible, nodes=45051, 45.59ms, 0.99 Mnodes/s]
+  [n=47, B=164 impossible, nodes=480254, 383.54ms, 1.25 Mnodes/s]
+  [n=47, B=166 impossible, nodes=2851968, 2342.60ms, 1.22 Mnodes/s]
+  [n=47, B=168 impossible, nodes=16642992, 15424.87ms, 1.08 Mnodes/s]
+a(47) = 170  witness: 1 3 2 5 2 4 2 7 2 4 2 7 2 4 2 6 2 5 3 3 8 2 8 2 4 3 6 2 4 2 7 2 4 2 7 2 6 2 4 3 6 2 5 2 3 3 1  (nodes=22906636, 20865.06ms, threads=4)
+  [precomp r=47: M1>=165 (8127280n), M2>=166 (4929674n)]
+  [precomp up to r=47 done in 23006.66ms]
+  [n=48, B=166 impossible, nodes=60487, 223.35ms, 0.27 Mnodes/s]
+  [n=48, B=168 impossible, nodes=607033, 1697.43ms, 0.36 Mnodes/s]
+  [n=48, B=170 impossible, nodes=3612080, 5214.03ms, 0.69 Mnodes/s]
+  [n=48, B=172 impossible, nodes=21277245, 23214.74ms, 0.92 Mnodes/s]
+a(48) = 174  witness: 1 3 2 5 2 4 2 7 2 4 2 7 2 4 2 6 2 5 3 3 8 2 8 3 3 5 2 6 2 4 2 7 2 4 2 7 2 6 2 4 3 6 2 5 2 3 3 1  (nodes=28712695, 35307.48ms, threads=4)
+  [precomp r=48: M1>=168 (2681238n), M2>=170 (6969868n)]
+  [precomp up to r=48 done in 11850.40ms]
+  [n=49, B=170 impossible, nodes=103131, 97.32ms, 1.06 Mnodes/s]
+  [n=49, B=172 impossible, nodes=760916, 684.49ms, 1.11 Mnodes/s]
+  [n=49, B=174 impossible, nodes=4571092, 3992.87ms, 1.14 Mnodes/s]
+  [n=49, B=176 impossible, nodes=27122117, 29038.56ms, 0.93 Mnodes/s]
+a(49) = 178  witness: 1 3 2 5 2 4 2 7 2 4 2 7 2 4 2 6 2 5 3 3 8 2 8 3 3 5 2 6 2 5 3 3 7 2 7 2 4 2 6 2 4 2 6 2 5 2 3 3 1  (nodes=37060374, 38993.00ms, threads=4)
+  [precomp r=49: M1>=172 (4101450n), M2>=173 (2337722n)]
+  [precomp up to r=49 done in 8414.60ms]
+  [n=50, B=174 impossible, nodes=135232, 235.48ms, 0.57 Mnodes/s]
+  [n=50, B=176 impossible, nodes=947394, 1441.72ms, 0.66 Mnodes/s]
+  [n=50, B=178 impossible, nodes=5783841, 9863.07ms, 0.59 Mnodes/s]
+  [n=50, B=180 impossible, nodes=34424322, 39384.06ms, 0.87 Mnodes/s]
+a(50) = 182  witness: 1 3 2 5 3 3 6 2 4 2 7 2 4 2 7 2 4 2 6 2 5 3 3 8 2 8 2 4 3 6 2 4 2 7 2 4 2 7 2 6 2 4 3 6 2 5 2 3 3 1  (nodes=67887534, 102477.56ms, threads=4)
+  [precomp r=50: M1>=176 (6090181n), M2>=177 (3521502n)]
+  [precomp up to r=50 done in 12376.27ms]
+  [n=51, B=178 impossible, nodes=173864, 182.22ms, 0.95 Mnodes/s]
+  [n=51, B=180 impossible, nodes=1177806, 1104.53ms, 1.07 Mnodes/s]
+  [n=51, B=182 impossible, nodes=7304505, 6939.26ms, 1.05 Mnodes/s]
+  [n=51, B=184 impossible, nodes=43528965, 49983.65ms, 0.87 Mnodes/s]
+a(51) = 186  witness: 1 4 2 4 2 6 2 4 2 7 2 4 2 7 2 4 2 6 2 5 3 3 8 2 8 3 3 5 2 6 2 5 3 3 7 2 7 2 4 2 6 2 4 2 6 2 5 2 3 3 1  (nodes=86184075, 114305.10ms, threads=4)
+  [precomp r=51: M1>=180 (8099419n), M2>=181 (5077265n)]
+  [precomp up to r=51 done in 24564.00ms]
+  [n=52, B=182 impossible, nodes=218822, 231.64ms, 0.94 Mnodes/s]
+  [n=52, B=184 impossible, nodes=1467998, 1699.42ms, 0.86 Mnodes/s]
+  [n=52, B=186 impossible, nodes=9215978, 11618.38ms, 0.79 Mnodes/s]
+  [n=52, B=188 impossible, nodes=54824537, 69420.00ms, 0.79 Mnodes/s]
+a(52) = 190  witness: 1 3 2 5 3 3 6 2 4 2 7 2 4 2 7 2 4 2 6 2 5 3 3 8 2 8 3 3 5 2 6 2 5 3 3 7 2 7 2 4 2 6 2 4 2 6 2 5 2 3 3 1  (nodes=135548817, 178631.00ms, threads=4)
+  [precomp r=52: M1>=183 (2498595n), M2>=185 (6881517n)]
+  [precomp up to r=52 done in 13491.96ms]
+  [n=53, B=184 impossible, nodes=18945, 26.36ms, 0.72 Mnodes/s]
+  [n=53, B=186 impossible, nodes=277477, 345.73ms, 0.80 Mnodes/s]
+  [n=53, B=188 impossible, nodes=1830942, 2346.20ms, 0.78 Mnodes/s]
+  [n=53, B=190 impossible, nodes=11620816, 12639.14ms, 0.92 Mnodes/s]
+  [n=53, B=192 impossible, nodes=68792474, 97210.24ms, 0.71 Mnodes/s]
+a(53) = 194  witness: 1 3 3 2 5 2 6 2 4 2 6 2 4 2 7 2 7 2 4 2 6 2 6 3 3 8 2 8 3 3 5 2 6 2 4 2 7 2 4 2 7 2 6 2 4 3 6 2 5 2 3 3 1  (nodes=223240661, 328384.75ms, threads=4)

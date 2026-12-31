@@ -5,5 +5,5 @@ g++ -O3 -march=native -DNDEBUG -pthread solver.cpp -o solver
 ```
 
 ```bash
-solver 0 39
+solver 0 53
 ```
